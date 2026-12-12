@@ -203,13 +203,52 @@ function block(x, topY, w = 52, h = GROUND_Y - topY) {
   return { type: "block", x, y: topY, w, h };
 }
 
-// 6 Tuned Levels:
-// 1. Lightning (Easy)
-// 2. Dropdown (Normal)
-// 3. Outer Space (Hard)
-// 4. Ultimate Destruction (Harder)
-// 5. Dash (Insane)
-// 6. Deadlocked (Demon)
+// Generates a full-length obstacle course across [startX, endX] using level-specific patterns
+function expandCourse(startX, endX, stepBase, patterns) {
+  const out = [];
+  let x = startX;
+  let i = 0;
+  while (x < endX) {
+    const p = patterns[i % patterns.length];
+    if (p.kind === "single") {
+      out.push(spike(x));
+      x += stepBase;
+    } else if (p.kind === "double") {
+      out.push(spike(x), spike(x + 36));
+      x += stepBase + 36;
+    } else if (p.kind === "triple") {
+      out.push(spike(x), spike(x + 36), spike(x + 72));
+      x += stepBase + 72;
+    } else if (p.kind === "platSpike") {
+      const h = p.h || 48;
+      const w = p.w || 120;
+      out.push(block(x, GROUND_Y - h, w), spike(x + Math.floor(w * 0.35), GROUND_Y - h));
+      x += stepBase + w;
+    } else if (p.kind === "stair") {
+      const s1 = p.s1 || 48;
+      const s2 = p.s2 || 96;
+      const w = p.w || 92;
+      out.push(block(x, GROUND_Y - s1, w), block(x + w, GROUND_Y - s2, w));
+      if (p.topSpike) out.push(spike(x + w + 26, GROUND_Y - s2));
+      x += stepBase + w * 2;
+    } else if (p.kind === "bridge") {
+      const h = p.h || 96;
+      const w = p.w || 140;
+      out.push(block(x, GROUND_Y - h, w), spike(x + w + 120));
+      x += stepBase + w + 160;
+    }
+    i++;
+  }
+  return out;
+}
+
+// 6 Full-Length Tuned Levels (~84s to ~99s at 60 FPS):
+// 1. Lightning (Easy, ~89s -> 29904 px)
+// 2. Dropdown (Normal, ~84s -> 31752 px)
+// 3. Outer Space (Hard, ~88s -> 36960 px)
+// 4. Ultimate Destruction (Harder, ~92s -> 41952 px)
+// 5. Dash (Insane, ~95s -> 47310 px)
+// 6. Deadlocked (Demon, ~99s -> 53460 px)
 const LEVELS = [
   {
     id: 1,
@@ -226,16 +265,15 @@ const LEVELS = [
     scrollSpeed: 5.6,
     gravity: 0.84,
     jumpForce: -14.2,
-    length: 6400,
+    length: 29904,
     build() {
-      const o = [];
-      o.push(spike(920), spike(1380), spike(1820));
-      o.push(block(2220, GROUND_Y - 46, 110), spike(2258, GROUND_Y - 46));
-      o.push(spike(2640), spike(2676));
-      o.push(block(3120, GROUND_Y - 46, 100), block(3220, GROUND_Y - 92, 100));
-      o.push(spike(3640), spike(4080), spike(4520));
-      o.push(block(4920, GROUND_Y - 46, 130), spike(5320), spike(5356), spike(5780));
-      return o;
+      return expandCourse(920, this.length - 700, 440, [
+        { kind: "single" },
+        { kind: "platSpike", h: 46, w: 110 },
+        { kind: "double" },
+        { kind: "stair", s1: 46, s2: 92, w: 100, topSpike: false },
+        { kind: "bridge", h: 46, w: 130 }
+      ]);
     }
   },
   {
@@ -253,16 +291,15 @@ const LEVELS = [
     scrollSpeed: 6.3,
     gravity: 0.88,
     jumpForce: -14.6,
-    length: 7200,
+    length: 31752,
     build() {
-      const o = [];
-      o.push(spike(900), spike(1320), spike(1356));
-      o.push(block(1720, GROUND_Y - 92, 150), spike(1940), spike(2280));
-      o.push(block(2680, GROUND_Y - 48, 95), block(2775, GROUND_Y - 96, 95), spike(2805, GROUND_Y - 96));
-      o.push(block(3180, GROUND_Y - 96, 140), spike(3400), spike(3436));
-      o.push(spike(3880), spike(4240), block(4620, GROUND_Y - 48, 120), spike(4655, GROUND_Y - 48));
-      o.push(block(5020, GROUND_Y - 96, 140), spike(5260), spike(5620), spike(5656), spike(6080), spike(6480));
-      return o;
+      return expandCourse(900, this.length - 750, 410, [
+        { kind: "single" },
+        { kind: "double" },
+        { kind: "bridge", h: 92, w: 150 },
+        { kind: "stair", s1: 48, s2: 96, w: 95, topSpike: true },
+        { kind: "platSpike", h: 48, w: 120 }
+      ]);
     }
   },
   {
@@ -280,17 +317,15 @@ const LEVELS = [
     scrollSpeed: 7.0,
     gravity: 0.9,
     jumpForce: -14.9,
-    length: 8000,
+    length: 36960,
     build() {
-      const o = [];
-      o.push(spike(880), spike(916), spike(1320));
-      o.push(block(1700, GROUND_Y - 50, 90), block(1880, GROUND_Y - 100, 90), block(2060, GROUND_Y - 50, 90));
-      o.push(spike(1912, GROUND_Y - 100), spike(2460), spike(2496));
-      o.push(block(2900, GROUND_Y - 100, 120), spike(3120), spike(3460), spike(3496));
-      o.push(block(3920, GROUND_Y - 50, 110), spike(4240), spike(4276), spike(4312));
-      o.push(block(4740, GROUND_Y - 100, 130), spike(4980), spike(5320), block(5680, GROUND_Y - 50, 110));
-      o.push(spike(6040), spike(6076), spike(6480), spike(6860), spike(6896), spike(7320));
-      return o;
+      return expandCourse(880, this.length - 800, 395, [
+        { kind: "double" },
+        { kind: "platSpike", h: 100, w: 110 },
+        { kind: "triple" },
+        { kind: "stair", s1: 50, s2: 100, w: 90, topSpike: true },
+        { kind: "bridge", h: 50, w: 110 }
+      ]);
     }
   },
   {
@@ -308,18 +343,15 @@ const LEVELS = [
     scrollSpeed: 7.6,
     gravity: 0.93,
     jumpForce: -15.2,
-    length: 8800,
+    length: 41952,
     build() {
-      const o = [];
-      o.push(spike(860), spike(896), spike(1260), spike(1296));
-      o.push(block(1660, GROUND_Y - 52, 85), block(1745, GROUND_Y - 104, 85), spike(1772, GROUND_Y - 104));
-      o.push(spike(2040), spike(2380), spike(2416), spike(2452));
-      o.push(block(2860, GROUND_Y - 104, 110), spike(3070), spike(3106), spike(3460));
-      o.push(block(3860, GROUND_Y - 52, 95), block(4050, GROUND_Y - 104, 95), spike(4080, GROUND_Y - 104));
-      o.push(spike(4360), spike(4396), spike(4760), spike(5120), spike(5156), spike(5192));
-      o.push(block(5600, GROUND_Y - 104, 120), spike(5840), spike(6200), spike(6236));
-      o.push(block(6640, GROUND_Y - 52, 100), spike(6960), spike(6996), spike(7380), spike(7416), spike(7820), spike(8180));
-      return o;
+      return expandCourse(860, this.length - 850, 380, [
+        { kind: "double" },
+        { kind: "stair", s1: 52, s2: 104, w: 85, topSpike: true },
+        { kind: "triple" },
+        { kind: "bridge", h: 104, w: 115 },
+        { kind: "platSpike", h: 52, w: 100 }
+      ]);
     }
   },
   {
@@ -337,19 +369,15 @@ const LEVELS = [
     scrollSpeed: 8.3,
     gravity: 0.96,
     jumpForce: -15.5,
-    length: 9600,
+    length: 47310,
     build() {
-      const o = [];
-      o.push(spike(840), spike(876), spike(1210), spike(1246), spike(1282));
-      o.push(block(1660, GROUND_Y - 52, 80), block(1820, GROUND_Y - 104, 80), block(1980, GROUND_Y - 52, 80));
-      o.push(spike(1848, GROUND_Y - 104), spike(2320), spike(2356), spike(2720), spike(2756), spike(2792));
-      o.push(block(3180, GROUND_Y - 104, 100), spike(3380), spike(3416), spike(3760), spike(3796));
-      o.push(block(4180, GROUND_Y - 52, 85), block(4265, GROUND_Y - 104, 85), spike(4292, GROUND_Y - 104));
-      o.push(spike(4560), spike(4596), spike(4960), spike(4996), spike(5032));
-      o.push(block(5440, GROUND_Y - 104, 110), spike(5660), spike(6020), spike(6056));
-      o.push(block(6460, GROUND_Y - 52, 90), spike(6760), spike(6796), spike(6832), spike(7220), spike(7256));
-      o.push(block(7660, GROUND_Y - 104, 100), spike(7880), spike(8240), spike(8276), spike(8680), spike(8716), spike(9080));
-      return o;
+      return expandCourse(840, this.length - 900, 365, [
+        { kind: "triple" },
+        { kind: "platSpike", h: 104, w: 95 },
+        { kind: "double" },
+        { kind: "stair", s1: 52, s2: 104, w: 85, topSpike: true },
+        { kind: "bridge", h: 52, w: 95 }
+      ]);
     }
   },
   {
@@ -367,20 +395,15 @@ const LEVELS = [
     scrollSpeed: 9.0,
     gravity: 1.0,
     jumpForce: -15.9,
-    length: 10600,
+    length: 53460,
     build() {
-      const o = [];
-      o.push(spike(820), spike(856), spike(1180), spike(1216), spike(1252));
-      o.push(block(1620, GROUND_Y - 54, 78), block(1770, GROUND_Y - 108, 78), spike(1796, GROUND_Y - 108));
-      o.push(spike(2040), spike(2076), spike(2420), spike(2456), spike(2492));
-      o.push(block(2880, GROUND_Y - 108, 95), spike(3080), spike(3116), spike(3460), spike(3496), spike(3532));
-      o.push(block(3920, GROUND_Y - 54, 80), block(4000, GROUND_Y - 108, 80), block(4080, GROUND_Y - 54, 80));
-      o.push(spike(4026, GROUND_Y - 108), spike(4440), spike(4476), spike(4840), spike(4876), spike(4912));
-      o.push(block(5300, GROUND_Y - 108, 100), spike(5510), spike(5546), spike(5900), spike(5936));
-      o.push(block(6320, GROUND_Y - 54, 85), spike(6620), spike(6656), spike(6692), spike(7080), spike(7116));
-      o.push(block(7520, GROUND_Y - 108, 95), spike(7730), spike(7766), spike(8120), spike(8156), spike(8192));
-      o.push(block(8600, GROUND_Y - 54, 85), spike(8920), spike(8956), spike(9340), spike(9376), spike(9740), spike(9776), spike(10120));
-      return o;
+      return expandCourse(820, this.length - 950, 350, [
+        { kind: "triple" },
+        { kind: "stair", s1: 54, s2: 108, w: 80, topSpike: true },
+        { kind: "double" },
+        { kind: "bridge", h: 108, w: 100 },
+        { kind: "platSpike", h: 54, w: 90 }
+      ]);
     }
   }
 ];
@@ -634,243 +657,4 @@ canvas.addEventListener("pointerdown", () => {
   triggerJump();
 });
 window.addEventListener("pointerup", () => {
-  jumpHeld = false;
-});
-
-startBtn.addEventListener("click", () => launchLevel(selectedIndex));
-
-function update() {
-  const spd = inMenu ? 3.5 : activeLevel.scrollSpeed;
-  bgGridOffset = (bgGridOffset + spd * 0.45) % 48;
-
-  for (let i = particles.length - 1; i >= 0; i--) {
-    const p = particles[i];
-    p.x += p.vx;
-    p.y += p.vy;
-    p.vy += 0.22;
-    p.life -= 0.025;
-    if (p.life <= 0) particles.splice(i, 1);
-  }
-
-  if (inMenu || gameOver || won) return;
-
-  distance += activeLevel.scrollSpeed;
-  if (distance >= activeLevel.length) {
-    won = true;
-    soundtrack.pause();
-    setBest(activeLevel.id, 100);
-    spawnBurst(player.x + player.size / 2, player.y + player.size / 2, "#4ade80", 42);
-    return;
-  }
-
-  for (const obs of obstacles) {
-    obs.x -= activeLevel.scrollSpeed;
-  }
-
-  if (jumpHeld && player.onGround) {
-    triggerJump();
-  }
-
-  const prevBottom = player.y + player.size;
-  player.vy += activeLevel.gravity;
-  player.y += player.vy;
-  player.onGround = false;
-
-  if (!player.onGround) {
-    player.angle += (Math.PI / 2) / 20;
-  }
-
-  if (player.y + player.size >= GROUND_Y) {
-    player.y = GROUND_Y - player.size;
-    player.vy = 0;
-    player.onGround = true;
-    player.angle = Math.round(player.angle / (Math.PI / 2)) * (Math.PI / 2);
-  }
-
-  const px = player.x;
-  const py = player.y;
-  const pw = player.size;
-  const ph = player.size;
-
-  for (const obs of obstacles) {
-    if (obs.x + obs.w < px - 40 || obs.x > px + pw + 40) continue;
-
-    if (obs.type === "block") {
-      const horizOverlap = px + pw > obs.x + 2 && px < obs.x + obs.w - 2;
-      if (horizOverlap) {
-        const currBottom = py + ph;
-        if (player.vy >= 0 && prevBottom <= obs.y + 15 && currBottom >= obs.y) {
-          player.y = obs.y - ph;
-          player.vy = 0;
-          player.onGround = true;
-          player.angle = Math.round(player.angle / (Math.PI / 2)) * (Math.PI / 2);
-        } else if (py < obs.y + obs.h && currBottom > obs.y + 4) {
-          killPlayer();
-          return;
-        }
-      }
-    } else if (obs.type === "spike") {
-      const sx = obs.x + obs.w * 0.22;
-      const sw = obs.w * 0.56;
-      const sy = obs.y + obs.h * 0.25;
-      const sh = obs.h * 0.75;
-      if (px + pw > sx && px < sx + sw && py + ph > sy && py < sy + sh) {
-        killPlayer();
-        return;
-      }
-    }
-  }
-}
-
-function drawBackground() {
-  const grad = ctx.createLinearGradient(0, 0, 0, GROUND_Y);
-  grad.addColorStop(0, activeLevel.bgTop);
-  grad.addColorStop(1, activeLevel.bgBottom);
-  ctx.fillStyle = grad;
-  ctx.fillRect(0, 0, canvas.width, GROUND_Y);
-
-  ctx.strokeStyle = activeLevel.gridStroke;
-  ctx.lineWidth = 1;
-  for (let x = -bgGridOffset; x < canvas.width; x += 48) {
-    ctx.beginPath();
-    ctx.moveTo(x, 0);
-    ctx.lineTo(x, GROUND_Y);
-    ctx.stroke();
-  }
-  for (let y = 0; y < GROUND_Y; y += 48) {
-    ctx.beginPath();
-    ctx.moveTo(0, y);
-    ctx.lineTo(canvas.width, y);
-    ctx.stroke();
-  }
-
-  ctx.fillStyle = activeLevel.groundFill;
-  ctx.fillRect(0, GROUND_Y, canvas.width, canvas.height - GROUND_Y);
-  ctx.strokeStyle = activeLevel.accent;
-  ctx.lineWidth = 3;
-  ctx.beginPath();
-  ctx.moveTo(0, GROUND_Y);
-  ctx.lineTo(canvas.width, GROUND_Y);
-  ctx.stroke();
-}
-
-function drawObstacles() {
-  for (const obs of obstacles) {
-    if (obs.x + obs.w < -40 || obs.x > canvas.width + 40) continue;
-
-    if (obs.type === "block") {
-      ctx.fillStyle = activeLevel.blockFill;
-      ctx.fillRect(obs.x, obs.y, obs.w, obs.h);
-      ctx.strokeStyle = activeLevel.accent;
-      ctx.lineWidth = 2.5;
-      ctx.strokeRect(obs.x + 1, obs.y + 1, obs.w - 2, obs.h - 2);
-    } else if (obs.type === "spike") {
-      ctx.beginPath();
-      ctx.moveTo(obs.x, obs.y + obs.h);
-      ctx.lineTo(obs.x + obs.w / 2, obs.y);
-      ctx.lineTo(obs.x + obs.w, obs.y + obs.h);
-      ctx.closePath();
-      ctx.fillStyle = activeLevel.spikeFill;
-      ctx.fill();
-      ctx.lineWidth = 2;
-      ctx.strokeStyle = "#ffffff";
-      ctx.stroke();
-    }
-  }
-}
-
-function drawPlayer() {
-  if (inMenu || gameOver) return;
-  const cx = player.x + player.size / 2;
-  const cy = player.y + player.size / 2;
-
-  ctx.save();
-  ctx.translate(cx, cy);
-  ctx.rotate(player.angle);
-
-  ctx.fillStyle = activeLevel.accent;
-  ctx.fillRect(-player.size / 2, -player.size / 2, player.size, player.size);
-
-  ctx.fillStyle = "#0b0f19";
-  ctx.fillRect(-9, -9, 18, 18);
-  ctx.fillStyle = "#ffffff";
-  ctx.fillRect(-4, -4, 8, 8);
-
-  ctx.restore();
-}
-
-function drawHUD() {
-  if (inMenu) return;
-
-  const pct = Math.min(100, Math.floor((distance / activeLevel.length) * 100));
-  const best = Math.max(pct, getBest(activeLevel.id));
-
-  const barW = 360;
-  const barX = (canvas.width - barW) / 2;
-  ctx.fillStyle = "rgba(10, 15, 28, 0.82)";
-  ctx.fillRect(barX, 16, barW, 12);
-  ctx.fillStyle = activeLevel.accent;
-  ctx.fillRect(barX, 16, (barW * pct) / 100, 12);
-  ctx.strokeStyle = "#475569";
-  ctx.lineWidth = 1.5;
-  ctx.strokeRect(barX, 16, barW, 12);
-
-  ctx.fillStyle = "#f8fafc";
-  ctx.font = "bold 14px Segoe UI";
-  ctx.textAlign = "center";
-  ctx.fillText(
-    `${activeLevel.id}. ${activeLevel.name} [${activeLevel.difficulty}] — ${pct}% • Att ${attempt} • Best ${best}%`,
-    canvas.width / 2,
-    46
-  );
-
-  ctx.fillStyle = "rgba(226, 232, 240, 0.75)";
-  ctx.font = "12px Segoe UI";
-  ctx.textAlign = "left";
-  ctx.fillText(`Esc: Levels  |  R: Retry  |  M: Music (${soundtrack.muted ? "OFF" : "ON"})`, 16, 26);
-
-  if (gameOver || won) {
-    ctx.fillStyle = "rgba(7, 10, 18, 0.76)";
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-    ctx.textAlign = "center";
-    ctx.fillStyle = won ? "#4ade80" : "#f43f5e";
-    ctx.font = "bold 40px Segoe UI";
-    ctx.fillText(won ? `${activeLevel.name.toUpperCase()} COMPLETE!` : "CRASHED!", canvas.width / 2, canvas.height / 2 - 20);
-
-    ctx.fillStyle = "#f8fafc";
-    ctx.font = "18px Segoe UI";
-    ctx.fillText(
-      `Reached ${pct}% on Attempt ${attempt} — Press SPACE or Click to retry (Esc for menu)`,
-      canvas.width / 2,
-      canvas.height / 2 + 24
-    );
-    ctx.textAlign = "left";
-  }
-}
-
-function drawParticles() {
-  for (const p of particles) {
-    ctx.globalAlpha = Math.max(0, p.life);
-    ctx.fillStyle = p.color;
-    ctx.fillRect(p.x - p.size / 2, p.y - p.size / 2, p.size, p.size);
-  }
-  ctx.globalAlpha = 1;
-}
-
-function loop() {
-  update();
-  drawBackground();
-  drawObstacles();
-  drawPlayer();
-  drawParticles();
-  drawHUD();
-  requestAnimationFrame(loop);
-}
-
-soundtrack.init();
-renderMenu();
-loop();
-</script>
-</body>
-</html>
+  jumpHeld
