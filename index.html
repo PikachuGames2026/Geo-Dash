@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Geo Dash — 6 Levels</title>
+  <title>Geo Dash — HTML Game</title>
   <style>
     * { box-sizing: border-box; }
     body {
@@ -312,7 +312,7 @@
     <div class="speed-row">
       <div>
         <strong style="font-size:14px;">Speedhack: <span id="speedLabel">1.00x</span></strong>
-        <div style="font-size:11px;color:#94a3b8;">Adjusts game scroll & physics speed</div>
+        <div style="font-size:11px;color:#94a3b8;">Adjusts game scroll &amp; physics speed</div>
       </div>
       <input type="range" id="speedSlider" min="0.5" max="2.0" step="0.05" value="1.0" />
     </div>
@@ -351,6 +351,252 @@ const resetBestBtn = document.getElementById("resetBestBtn");
 
 const GROUND_Y = 392;
 
+// --- Obstacle & Level Data ---
+function spike(x, surfaceY = GROUND_Y, w = 34, h = 36) {
+  return { type: "spike", x, y: surfaceY - h, w, h };
+}
+function block(x, topY, w = 52, h = GROUND_Y - topY) {
+  return { type: "block", x, y: topY, w, h };
+}
+
+const SOUNDTRACKS = {
+  stereo_madness: {
+    label: "Stereo Madness",
+    bpm: 132,
+    wave: "sawtooth",
+    bassWave: "triangle",
+    lead: [440, 523.25, 659.25, 523.25, 392, 493.88, 587.33, 493.88, 349.23, 440, 523.25, 440, 392, 493.88, 587.33, 659.25],
+    bass: [110, 110, 130.81, 130.81, 98, 98, 123.47, 123.47, 87.31, 87.31, 110, 110, 98, 98, 123.47, 146.83]
+  },
+  dry_out: {
+    label: "Dry Out",
+    bpm: 138,
+    wave: "square",
+    bassWave: "triangle",
+    lead: [493.88, 0, 587.33, 659.25, 783.99, 659.25, 587.33, 493.88, 440, 0, 523.25, 659.25, 587.33, 523.25, 493.88, 440],
+    bass: [123.47, 123.47, 123.47, 123.47, 146.83, 146.83, 146.83, 146.83, 110, 110, 110, 110, 98, 98, 110, 123.47]
+  },
+  electroman_adventures: {
+    label: "Electroman Adventures",
+    bpm: 142,
+    wave: "sawtooth",
+    bassWave: "sawtooth",
+    lead: [329.63, 440, 659.25, 587.33, 440, 523.25, 659.25, 783.99, 659.25, 587.33, 493.88, 587.33, 659.25, 523.25, 440, 392],
+    bass: [82.41, 82.41, 110, 110, 82.41, 82.41, 130.81, 130.81, 98, 98, 123.47, 123.47, 82.41, 82.41, 110, 98]
+  },
+  ultimate_destruction: {
+    label: "Ultimate Destruction",
+    bpm: 150,
+    wave: "sawtooth",
+    bassWave: "square",
+    lead: [293.66, 349.23, 440, 587.33, 523.25, 440, 392, 349.23, 293.66, 440, 587.33, 698.46, 659.25, 587.33, 440, 349.23],
+    bass: [73.42, 73.42, 87.31, 87.31, 73.42, 73.42, 98, 98, 73.42, 73.42, 110, 110, 87.31, 87.31, 98, 73.42]
+  },
+  dash: {
+    label: "Dash",
+    bpm: 156,
+    wave: "square",
+    bassWave: "sawtooth",
+    lead: [392, 523.25, 659.25, 783.99, 659.25, 523.25, 587.33, 783.99, 698.46, 587.33, 523.25, 659.25, 783.99, 880, 783.99, 659.25],
+    bass: [98, 130.81, 146.83, 130.81, 98, 130.81, 146.83, 196, 87.31, 110, 130.81, 146.83, 98, 130.81, 146.83, 98]
+  },
+  deadlocked: {
+    label: "Deadlocked",
+    bpm: 164,
+    wave: "sawtooth",
+    bassWave: "square",
+    lead: [311.13, 0, 466.16, 440, 311.13, 392, 466.16, 587.33, 523.25, 466.16, 392, 311.13, 293.66, 392, 440, 466.16],
+    bass: [77.78, 77.78, 116.54, 110, 77.78, 77.78, 98, 116.54, 65.41, 77.78, 98, 110, 73.42, 77.78, 98, 77.78]
+  }
+};
+
+const LEVELS = [
+  {
+    id: 1,
+    name: "Lightning",
+    difficulty: "Easy",
+    trackKey: "stereo_madness",
+    accent: "#4ade80",
+    bgTop: "#071f1a",
+    bgBottom: "#134e4a",
+    groundFill: "#061614",
+    gridStroke: "rgba(74, 222, 128, 0.09)",
+    blockFill: "#115e59",
+    spikeFill: "#facc15",
+    scrollSpeed: 5.6,
+    gravity: 0.84,
+    jumpForce: -14.2,
+    length: 6400,
+    build() {
+      const o = [];
+      o.push(spike(920), spike(1380), spike(1820));
+      o.push(block(2220, GROUND_Y - 46, 110), spike(2258, GROUND_Y - 46));
+      o.push(spike(2640), spike(2676));
+      o.push(block(3120, GROUND_Y - 46, 100), block(3220, GROUND_Y - 92, 100));
+      o.push(spike(3640), spike(4080), spike(4520));
+      o.push(block(4920, GROUND_Y - 46, 130), spike(5320), spike(5356), spike(5780));
+      return o;
+    }
+  },
+  {
+    id: 2,
+    name: "Dropdown",
+    difficulty: "Normal",
+    trackKey: "dry_out",
+    accent: "#38bdf8",
+    bgTop: "#09172a",
+    bgBottom: "#1e3a8a",
+    groundFill: "#081020",
+    gridStroke: "rgba(56, 189, 248, 0.09)",
+    blockFill: "#1e293b",
+    spikeFill: "#38bdf8",
+    scrollSpeed: 6.3,
+    gravity: 0.88,
+    jumpForce: -14.6,
+    length: 7200,
+    build() {
+      const o = [];
+      o.push(spike(900), spike(1320), spike(1356));
+      o.push(block(1720, GROUND_Y - 92, 150), spike(1940), spike(2280));
+      o.push(block(2680, GROUND_Y - 48, 95), block(2775, GROUND_Y - 96, 95), spike(2805, GROUND_Y - 96));
+      o.push(block(3180, GROUND_Y - 96, 140), spike(3400), spike(3436));
+      o.push(spike(3880), spike(4240), block(4620, GROUND_Y - 48, 120), spike(4655, GROUND_Y - 48));
+      o.push(block(5020, GROUND_Y - 96, 140), spike(5260), spike(5620), spike(5656), spike(6080), spike(6480));
+      return o;
+    }
+  },
+  {
+    id: 3,
+    name: "Outer Space",
+    difficulty: "Hard",
+    trackKey: "electroman_adventures",
+    accent: "#a78bfa",
+    bgTop: "#090618",
+    bgBottom: "#2e1065",
+    groundFill: "#070414",
+    gridStroke: "rgba(196, 181, 253, 0.09)",
+    blockFill: "#241744",
+    spikeFill: "#c084fc",
+    scrollSpeed: 7.0,
+    gravity: 0.9,
+    jumpForce: -14.9,
+    length: 8000,
+    build() {
+      const o = [];
+      o.push(spike(880), spike(916), spike(1320));
+      o.push(block(1700, GROUND_Y - 50, 90), block(1880, GROUND_Y - 100, 90), block(2060, GROUND_Y - 50, 90));
+      o.push(spike(1912, GROUND_Y - 100), spike(2460), spike(2496));
+      o.push(block(2900, GROUND_Y - 100, 120), spike(3120), spike(3460), spike(3496));
+      o.push(block(3920, GROUND_Y - 50, 110), spike(4240), spike(4276), spike(4312));
+      o.push(block(4740, GROUND_Y - 100, 130), spike(4980), spike(5320), block(5680, GROUND_Y - 50, 110));
+      o.push(spike(6040), spike(6076), spike(6480), spike(6860), spike(6896), spike(7320));
+      return o;
+    }
+  },
+  {
+    id: 4,
+    name: "Ultimate Destruction",
+    difficulty: "Harder",
+    trackKey: "ultimate_destruction",
+    accent: "#fb923c",
+    bgTop: "#1c0a06",
+    bgBottom: "#7c2d12",
+    groundFill: "#120604",
+    gridStroke: "rgba(251, 146, 60, 0.1)",
+    blockFill: "#3b150c",
+    spikeFill: "#fb923c",
+    scrollSpeed: 7.6,
+    gravity: 0.93,
+    jumpForce: -15.2,
+    length: 8800,
+    build() {
+      const o = [];
+      o.push(spike(860), spike(896), spike(1260), spike(1296));
+      o.push(block(1660, GROUND_Y - 52, 85), block(1745, GROUND_Y - 104, 85), spike(1772, GROUND_Y - 104));
+      o.push(spike(2040), spike(2380), spike(2416), spike(2452));
+      o.push(block(2860, GROUND_Y - 104, 110), spike(3070), spike(3106), spike(3460));
+      o.push(block(3860, GROUND_Y - 52, 95), block(4050, GROUND_Y - 104, 95), spike(4080, GROUND_Y - 104));
+      o.push(spike(4360), spike(4396), spike(4760), spike(5120), spike(5156), spike(5192));
+      o.push(block(5600, GROUND_Y - 104, 120), spike(5840), spike(6200), spike(6236));
+      o.push(block(6640, GROUND_Y - 52, 100), spike(6960), spike(6996), spike(7380), spike(7416), spike(7820), spike(8180));
+      return o;
+    }
+  },
+  {
+    id: 5,
+    name: "Dash",
+    difficulty: "Insane",
+    trackKey: "dash",
+    accent: "#f43f5e",
+    bgTop: "#1b0714",
+    bgBottom: "#831843",
+    groundFill: "#11040c",
+    gridStroke: "rgba(244, 63, 94, 0.11)",
+    blockFill: "#3b0d24",
+    spikeFill: "#fb7185",
+    scrollSpeed: 8.3,
+    gravity: 0.96,
+    jumpForce: -15.5,
+    length: 9600,
+    build() {
+      const o = [];
+      o.push(spike(840), spike(876), spike(1210), spike(1246), spike(1282));
+      o.push(block(1660, GROUND_Y - 52, 80), block(1820, GROUND_Y - 104, 80), block(1980, GROUND_Y - 52, 80));
+      o.push(spike(1848, GROUND_Y - 104), spike(2320), spike(2356), spike(2720), spike(2756), spike(2792));
+      o.push(block(3180, GROUND_Y - 104, 100), spike(3380), spike(3416), spike(3760), spike(3796));
+      o.push(block(4180, GROUND_Y - 52, 85), block(4265, GROUND_Y - 104, 85), spike(4292, GROUND_Y - 104));
+      o.push(spike(4560), spike(4596), spike(4960), spike(4996), spike(5032));
+      o.push(block(5440, GROUND_Y - 104, 110), spike(5660), spike(6020), spike(6056));
+      o.push(block(6460, GROUND_Y - 52, 90), spike(6760), spike(6796), spike(6832), spike(7220), spike(7256));
+      o.push(block(7660, GROUND_Y - 104, 100), spike(7880), spike(8240), spike(8276), spike(8680), spike(8716), spike(9080));
+      return o;
+    }
+  },
+  {
+    id: 6,
+    name: "Deadlocked",
+    difficulty: "Demon",
+    trackKey: "deadlocked",
+    accent: "#ef4444",
+    bgTop: "#090408",
+    bgBottom: "#450a0a",
+    groundFill: "#050204",
+    gridStroke: "rgba(239, 68, 68, 0.13)",
+    blockFill: "#2a080c",
+    spikeFill: "#ef4444",
+    scrollSpeed: 9.0,
+    gravity: 1.0,
+    jumpForce: -15.9,
+    length: 10600,
+    build() {
+      const o = [];
+      o.push(spike(820), spike(856), spike(1180), spike(1216), spike(1252));
+      o.push(block(1620, GROUND_Y - 54, 78), block(1770, GROUND_Y - 108, 78), spike(1796, GROUND_Y - 108));
+      o.push(spike(2040), spike(2076), spike(2420), spike(2456), spike(2492));
+      o.push(block(2880, GROUND_Y - 108, 95), spike(3080), spike(3116), spike(3460), spike(3496), spike(3532));
+      o.push(block(3920, GROUND_Y - 54, 80), block(4000, GROUND_Y - 108, 80), block(4080, GROUND_Y - 54, 80));
+      o.push(spike(4026, GROUND_Y - 108), spike(4440), spike(4476), spike(4840), spike(4876), spike(4912));
+      o.push(block(5300, GROUND_Y - 108, 100), spike(5510), spike(5546), spike(5900), spike(5936));
+      o.push(block(6320, GROUND_Y - 54, 85), spike(6620), spike(6656), spike(6692), spike(7080), spike(7116));
+      o.push(block(7520, GROUND_Y - 108, 95), spike(7730), spike(7766), spike(8120), spike(8156), spike(8192));
+      o.push(block(8600, GROUND_Y - 54, 85), spike(8920), spike(8956), spike(9340), spike(9376), spike(9740), spike(9776), spike(10120));
+      return o;
+    }
+  }
+];
+
+function getBestKey(id) {
+  return `geoDashBest_v1_lvl_${id}`;
+}
+function getBest(id) {
+  return Number(localStorage.getItem(getBestKey(id)) || 0);
+}
+function setBest(id, pct) {
+  if (pct > getBest(id)) {
+    localStorage.setItem(getBestKey(id), String(pct));
+  }
+}
+
 // --- Hack State ---
 const hacks = {
   noclip: false,
@@ -375,6 +621,323 @@ function getActiveHackNames() {
     active.push(`Speed ${hacks.speed.toFixed(2)}x`);
   }
   return active;
+}
+
+function buildFilteredObstacles() {
+  return activeLevel.build().filter((obs) => {
+    if (hacks.noSpikes && obs.type === "spike") return false;
+    if (hacks.noBlocks && obs.type === "block") return false;
+    return true;
+  });
+}
+
+// --- Web Audio SFX & Level Soundtracks ---
+const audioSys = {
+  ctx: null,
+  sfxMuted: localStorage.getItem("geoDashSfxMuted") === "true",
+  musicMuted: localStorage.getItem("geoDashMusicMuted") === "true",
+  currentTrackKey: null,
+  stepIndex: 0,
+  nextStepTime: 0,
+  timerId: null,
+
+  ensureContext() {
+    if (!this.ctx) {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (AudioCtx) this.ctx = new AudioCtx();
+    }
+    if (this.ctx && this.ctx.state === "suspended") {
+      this.ctx.resume().catch(() => {});
+    }
+    return this.ctx;
+  },
+
+  updateButtons() {
+    soundToggleBtn.textContent = this.sfxMuted ? "SFX: OFF" : "SFX: ON";
+    musicToggleBtn.textContent = this.musicMuted ? "Music: OFF" : "Music: ON";
+  },
+
+  setSfxMuted(val) {
+    this.sfxMuted = Boolean(val);
+    localStorage.setItem("geoDashSfxMuted", String(this.sfxMuted));
+    this.updateButtons();
+  },
+
+  setMusicMuted(val) {
+    this.musicMuted = Boolean(val);
+    localStorage.setItem("geoDashMusicMuted", String(this.musicMuted));
+    this.updateButtons();
+    if (this.musicMuted) {
+      this.stopMusic();
+    } else if (this.currentTrackKey) {
+      this.startMusic(this.currentTrackKey, true);
+    }
+  },
+
+  toggleSfx() {
+    this.setSfxMuted(!this.sfxMuted);
+    if (!this.sfxMuted) this.playJump();
+  },
+
+  toggleMusic() {
+    this.setMusicMuted(!this.musicMuted);
+  },
+
+  startMusic(trackKey, preserveStep = false) {
+    this.currentTrackKey = trackKey;
+    if (!preserveStep) this.stepIndex = 0;
+    this.stopMusic(false);
+    if (this.musicMuted) return;
+
+    const audioCtx = this.ensureContext();
+    const track = SOUNDTRACKS[trackKey];
+    if (!audioCtx || !track) return;
+
+    this.nextStepTime = audioCtx.currentTime + 0.04;
+    const stepDuration = 60 / track.bpm / 2;
+
+    const schedule = () => {
+      if (this.musicMuted || !this.ctx || this.currentTrackKey !== trackKey) return;
+      while (this.nextStepTime < this.ctx.currentTime + 0.14) {
+        this.scheduleStep(track, this.stepIndex, this.nextStepTime, stepDuration);
+        this.nextStepTime += stepDuration;
+        this.stepIndex = (this.stepIndex + 1) % track.lead.length;
+      }
+      this.timerId = window.setTimeout(schedule, 35);
+    };
+    schedule();
+  },
+
+  stopMusic(clearKey = true) {
+    if (this.timerId) {
+      clearTimeout(this.timerId);
+      this.timerId = null;
+    }
+    if (clearKey) this.currentTrackKey = null;
+  },
+
+  scheduleStep(track, idx, time, dur) {
+    const audioCtx = this.ctx;
+    if (!audioCtx) return;
+
+    const bassFreq = track.bass[idx];
+    if (bassFreq > 0) {
+      const bOsc = audioCtx.createOscillator();
+      const bFilter = audioCtx.createBiquadFilter();
+      const bGain = audioCtx.createGain();
+      bOsc.type = track.bassWave;
+      bOsc.frequency.setValueAtTime(bassFreq, time);
+
+      bFilter.type = "lowpass";
+      bFilter.frequency.setValueAtTime(520, time);
+
+      bGain.gain.setValueAtTime(0.065, time);
+      bGain.gain.exponentialRampToValueAtTime(0.001, time + dur * 0.92);
+
+      bOsc.connect(bFilter);
+      bFilter.connect(bGain);
+      bGain.connect(audioCtx.destination);
+      bOsc.start(time);
+      bOsc.stop(time + dur);
+    }
+
+    const leadFreq = track.lead[idx];
+    if (leadFreq > 0) {
+      const lOsc = audioCtx.createOscillator();
+      const lFilter = audioCtx.createBiquadFilter();
+      const lGain = audioCtx.createGain();
+      lOsc.type = track.wave;
+      lOsc.frequency.setValueAtTime(leadFreq, time);
+
+      lFilter.type = "lowpass";
+      lFilter.frequency.setValueAtTime(2200, time);
+
+      lGain.gain.setValueAtTime(0.045, time);
+      lGain.gain.exponentialRampToValueAtTime(0.001, time + dur * 0.88);
+
+      lOsc.connect(lFilter);
+      lFilter.connect(lGain);
+      lGain.connect(audioCtx.destination);
+      lOsc.start(time);
+      lOsc.stop(time + dur);
+    }
+  },
+
+  playJump() {
+    if (this.sfxMuted) return;
+    const audioCtx = this.ensureContext();
+    if (!audioCtx) return;
+    const now = audioCtx.currentTime;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = "triangle";
+    osc.frequency.setValueAtTime(240, now);
+    osc.frequency.exponentialRampToValueAtTime(620, now + 0.11);
+    gain.gain.setValueAtTime(0.14, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start(now);
+    osc.stop(now + 0.125);
+  },
+
+  playLand() {
+    if (this.sfxMuted) return;
+    const audioCtx = this.ensureContext();
+    if (!audioCtx) return;
+    const now = audioCtx.currentTime;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(140, now);
+    osc.frequency.exponentialRampToValueAtTime(52, now + 0.06);
+    gain.gain.setValueAtTime(0.09, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.065);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start(now);
+    osc.stop(now + 0.07);
+  },
+
+  playCrash() {
+    if (this.sfxMuted) return;
+    const audioCtx = this.ensureContext();
+    if (!audioCtx) return;
+    const now = audioCtx.currentTime;
+
+    const bufferSize = Math.floor(audioCtx.sampleRate * 0.24);
+    const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < bufferSize; i++) {
+      data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / bufferSize, 1.5);
+    }
+    const noise = audioCtx.createBufferSource();
+    noise.buffer = buffer;
+
+    const filter = audioCtx.createBiquadFilter();
+    filter.type = "lowpass";
+    filter.frequency.setValueAtTime(1200, now);
+    filter.frequency.exponentialRampToValueAtTime(160, now + 0.23);
+
+    const noiseGain = audioCtx.createGain();
+    noiseGain.gain.setValueAtTime(0.24, now);
+    noiseGain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+
+    noise.connect(filter);
+    filter.connect(noiseGain);
+    noiseGain.connect(audioCtx.destination);
+    noise.start(now);
+    noise.stop(now + 0.24);
+
+    const osc = audioCtx.createOscillator();
+    const oscGain = audioCtx.createGain();
+    osc.type = "sawtooth";
+    osc.frequency.setValueAtTime(190, now);
+    osc.frequency.exponentialRampToValueAtTime(48, now + 0.22);
+    oscGain.gain.setValueAtTime(0.14, now);
+    oscGain.gain.exponentialRampToValueAtTime(0.001, now + 0.23);
+    osc.connect(oscGain);
+    oscGain.connect(audioCtx.destination);
+    osc.start(now);
+    osc.stop(now + 0.23);
+  },
+
+  playWin() {
+    if (this.sfxMuted) return;
+    const audioCtx = this.ensureContext();
+    if (!audioCtx) return;
+    const notes = [523.25, 659.25, 783.99, 1046.5];
+    notes.forEach((freq, idx) => {
+      const start = audioCtx.currentTime + idx * 0.08;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(freq, start);
+      gain.gain.setValueAtTime(0.14, start);
+      gain.gain.exponentialRampToValueAtTime(0.001, start + 0.22);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(start);
+      osc.stop(start + 0.23);
+    });
+  }
+};
+
+// --- Cube Color Picker ---
+const PRESET_COLORS = ["#38bdf8", "#4ade80", "#facc15", "#fb923c", "#f43f5e", "#c084fc", "#f8fafc"];
+let cubeColor = localStorage.getItem("geoDashCubeColor") || "#38bdf8";
+
+function renderColorPicker() {
+  customColorInput.value = cubeColor;
+  swatchesEl.innerHTML = "";
+  PRESET_COLORS.forEach((hex) => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "swatch" + (hex.toLowerCase() === cubeColor.toLowerCase() ? " active" : "");
+    btn.style.background = hex;
+    btn.title = hex;
+    btn.addEventListener("click", () => setCubeColor(hex));
+    swatchesEl.appendChild(btn);
+  });
+}
+
+function setCubeColor(hex) {
+  if (!/^#[0-9a-fA-F]{6}$/.test(hex)) return;
+  cubeColor = hex;
+  localStorage.setItem("geoDashCubeColor", cubeColor);
+  renderColorPicker();
+}
+
+let selectedIndex = 0;
+let activeLevel = LEVELS[0];
+let inMenu = true;
+let jumpHeld = false;
+let attempt = 1;
+let distance = 0;
+let gameOver = false;
+let won = false;
+let particles = [];
+let obstacles = [];
+let bgGridOffset = 0;
+
+const player = {
+  x: 155,
+  y: GROUND_Y - 40,
+  size: 40,
+  vy: 0,
+  onGround: true,
+  angle: 0
+};
+
+function renderMenu() {
+  gridEl.innerHTML = "";
+  LEVELS.forEach((lvl, idx) => {
+    const best = getBest(lvl.id);
+    const trackName = SOUNDTRACKS[lvl.trackKey]?.label || "";
+    const card = document.createElement("div");
+    card.className = "lvl-card" + (idx === selectedIndex ? " selected" : "");
+    card.style.setProperty("--accent", lvl.accent);
+    card.innerHTML = `
+      <div class="lvl-top">
+        <span>#${lvl.id}</span>
+        <span class="diff-badge">${lvl.difficulty}</span>
+      </div>
+      <div class="lvl-title">${lvl.name}</div>
+      <div class="lvl-track">♪ ${trackName}</div>
+      <div class="bar-track">
+        <div class="bar-fill" style="width:${best}%"></div>
+      </div>
+      <div class="lvl-pct">
+        <span>Best</span>
+        <strong>${best}%</strong>
+      </div>
+    `;
+    card.addEventListener("click", () => {
+      selectedIndex = idx;
+      launchLevel(idx);
+    });
+    gridEl.appendChild(card);
+  });
 }
 
 function updateHackUI() {
@@ -420,8 +983,89 @@ function closeHacks() {
   hackModal.classList.add("hidden");
 }
 
+function openMenu() {
+  closeHacks();
+  inMenu = true;
+  jumpHeld = false;
+  audioSys.stopMusic(true);
+  renderColorPicker();
+  updateHackUI();
+  renderMenu();
+  menuEl.classList.remove("hidden");
+}
+
+function launchLevel(idx) {
+  closeHacks();
+  audioSys.ensureContext();
+  selectedIndex = idx;
+  activeLevel = LEVELS[idx];
+  inMenu = false;
+  menuEl.classList.add("hidden");
+  resetAttempt(true);
+  audioSys.startMusic(activeLevel.trackKey, false);
+}
+
+function spawnBurst(x, y, color, count = 24) {
+  for (let i = 0; i < count; i++) {
+    const a = Math.random() * Math.PI * 2;
+    const spd = Math.random() * 7 + 1.5;
+    particles.push({
+      x, y,
+      vx: Math.cos(a) * spd,
+      vy: Math.sin(a) * spd - 1.5,
+      life: 1,
+      size: Math.random() * 5 + 3,
+      color
+    });
+  }
+}
+
+function resetAttempt(firstAttempt = false) {
+  attempt = firstAttempt ? 1 : attempt + 1;
+  distance = 0;
+  gameOver = false;
+  won = false;
+  particles = [];
+  obstacles = buildFilteredObstacles();
+  player.y = GROUND_Y - player.size;
+  player.vy = 0;
+  player.onGround = true;
+  player.angle = 0;
+  if (!inMenu && !audioSys.musicMuted) {
+    audioSys.startMusic(activeLevel.trackKey, false);
+  }
+}
+
+function triggerJump() {
+  if (inMenu || !hackModal.classList.contains("hidden")) return;
+  if (gameOver || won) {
+    resetAttempt(false);
+    return;
+  }
+  if (player.onGround || hacks.infiniteJump) {
+    player.vy = activeLevel.jumpForce * hacks.speed;
+    player.onGround = false;
+    audioSys.playJump();
+    spawnBurst(player.x + player.size / 2, GROUND_Y, cubeColor, 7);
+  }
+}
+
+function killPlayer() {
+  if (hacks.noclip || gameOver || won) return;
+  gameOver = true;
+  audioSys.stopMusic(false);
+  audioSys.playCrash();
+  const pct = Math.min(100, Math.floor((distance / activeLevel.length) * 100));
+  setBest(activeLevel.id, pct);
+  spawnBurst(player.x + player.size / 2, player.y + player.size / 2, "#f43f5e", 34);
+}
+
+customColorInput.addEventListener("input", (e) => setCubeColor(e.target.value));
+musicToggleBtn.addEventListener("click", () => audioSys.toggleMusic());
+soundToggleBtn.addEventListener("click", () => audioSys.toggleSfx());
 openHacksBtn.addEventListener("click", openHacks);
 closeHacksBtn.addEventListener("click", closeHacks);
+startBtn.addEventListener("click", () => launchLevel(selectedIndex));
 
 speedSlider.addEventListener("input", (e) => {
   hacks.speed = Number(e.target.value) || 1.0;
@@ -438,36 +1082,337 @@ resetBestBtn.addEventListener("click", () => {
   renderMenu();
 });
 
-// --- Web Audio SFX & Level Soundtracks ---
-const SOUNDTRACKS = {
-  stereo_madness: {
-    label: "Stereo Madness",
-    bpm: 132,
-    wave: "sawtooth",
-    bassWave: "triangle",
-    lead: [440, 523.25, 659.25, 523.25, 392, 493.88, 587.33, 493.88, 349.23, 440, 523.25, 440, 392, 493.88, 587.33, 659.25],
-    bass: [110, 110, 130.81, 130.81, 98, 98, 123.47, 123.47, 87.31, 87.31, 110, 110, 98, 98, 123.47, 146.83]
-  },
-  dry_out: {
-    label: "Dry Out",
-    bpm: 138,
-    wave: "square",
-    bassWave: "triangle",
-    lead: [493.88, 0, 587.33, 659.25, 783.99, 659.25, 587.33, 493.88, 440, 0, 523.25, 659.25, 587.33, 523.25, 493.88, 440],
-    bass: [123.47, 123.47, 123.47, 123.47, 146.83, 146.83, 146.83, 146.83, 110, 110, 110, 110, 98, 98, 110, 123.47]
-  },
-  electroman_adventures: {
-    label: "Electroman Adventures",
-    bpm: 142,
-    wave: "sawtooth",
-    bassWave: "sawtooth",
-    lead: [329.63, 440, 659.25, 587.33, 440, 523.25, 659.25, 783.99, 659.25, 587.33, 493.88, 587.33, 659.25, 523.25, 440, 392],
-    bass: [82.41, 82.41, 110, 110, 82.41, 82.41, 130.81, 130.81, 98, 98, 123.47, 123.47, 82.41, 82.41, 110, 98]
-  },
-  ultimate_destruction: {
-    label: "Ultimate Destruction",
-    bpm: 150,
-    wave: "sawtooth",
-    bassWave: "square",
-    lead: [293.66, 349.23, 440, 587.33, 523.25, 440, 392, 349.23, 293.66, 440, 587.33, 698.46, 659.25, 587.33, 440, 349.23],
-    bass: [73.42, 73.42, 87.31, 87.31, 73.42, 73.42, 98, 98, 73.42, 73.42, 110, 110,
+window.addEventListener("keydown", (e) => {
+  if (e.code === "KeyH") {
+    e.preventDefault();
+    if (hackModal.classList.contains("hidden")) openHacks();
+    else closeHacks();
+    return;
+  }
+
+  if (!hackModal.classList.contains("hidden")) {
+    if (e.code === "Escape") {
+      e.preventDefault();
+      closeHacks();
+    }
+    return;
+  }
+
+  if (e.code === "KeyV") {
+    audioSys.toggleSfx();
+    return;
+  }
+  if (e.code === "KeyM") {
+    if (!inMenu) {
+      audioSys.toggleMusic();
+    } else {
+      openMenu();
+    }
+    return;
+  }
+  if (e.code === "Escape") {
+    if (!inMenu) openMenu();
+    return;
+  }
+
+  if (inMenu) {
+    if (e.key >= "1" && e.key <= "6") {
+      launchLevel(Number(e.key) - 1);
+    } else if (e.code === "ArrowRight" || e.code === "KeyD") {
+      selectedIndex = (selectedIndex + 1) % LEVELS.length;
+      renderMenu();
+    } else if (e.code === "ArrowLeft" || e.code === "KeyA") {
+      selectedIndex = (selectedIndex - 1 + LEVELS.length) % LEVELS.length;
+      renderMenu();
+    } else if (e.code === "Enter" || e.code === "Space") {
+      e.preventDefault();
+      launchLevel(selectedIndex);
+    }
+    return;
+  }
+
+  if (e.code === "KeyR") {
+    resetAttempt(false);
+    return;
+  }
+
+  if (e.code === "Space" || e.code === "ArrowUp" || e.code === "KeyW") {
+    e.preventDefault();
+    if (!jumpHeld) triggerJump();
+    jumpHeld = true;
+  }
+});
+
+window.addEventListener("keyup", (e) => {
+  if (e.code === "Space" || e.code === "ArrowUp" || e.code === "KeyW") {
+    jumpHeld = false;
+  }
+});
+
+canvas.addEventListener("pointerdown", () => {
+  if (inMenu || !hackModal.classList.contains("hidden")) return;
+  audioSys.ensureContext();
+  jumpHeld = true;
+  triggerJump();
+});
+window.addEventListener("pointerup", () => {
+  jumpHeld = false;
+});
+
+function update() {
+  const s = inMenu ? 1.0 : hacks.speed;
+  const spd = (inMenu ? 3.5 : activeLevel.scrollSpeed) * s;
+  bgGridOffset = (bgGridOffset + spd * 0.45) % 48;
+
+  for (let i = particles.length - 1; i >= 0; i--) {
+    const p = particles[i];
+    p.x += p.vx * s;
+    p.y += p.vy * s;
+    p.vy += 0.22 * s;
+    p.life -= 0.025 * s;
+    if (p.life <= 0) particles.splice(i, 1);
+  }
+
+  if (inMenu || !hackModal.classList.contains("hidden") || gameOver || won) return;
+
+  const moveStep = activeLevel.scrollSpeed * hacks.speed;
+  distance += moveStep;
+  if (distance >= activeLevel.length) {
+    won = true;
+    audioSys.stopMusic(false);
+    audioSys.playWin();
+    setBest(activeLevel.id, 100);
+    spawnBurst(player.x + player.size / 2, player.y + player.size / 2, "#4ade80", 42);
+    return;
+  }
+
+  for (const obs of obstacles) {
+    obs.x -= moveStep;
+  }
+
+  if ((jumpHeld || hacks.autoJump) && player.onGround) {
+    triggerJump();
+  }
+
+  const wasAirborne = !player.onGround;
+  const prevBottom = player.y + player.size;
+  player.vy += activeLevel.gravity * hacks.speed;
+  player.y += player.vy;
+  player.onGround = false;
+
+  if (!player.onGround) {
+    player.angle += ((Math.PI / 2) / 20) * hacks.speed;
+  }
+
+  if (player.y + player.size >= GROUND_Y) {
+    player.y = GROUND_Y - player.size;
+    player.vy = 0;
+    player.onGround = true;
+    player.angle = Math.round(player.angle / (Math.PI / 2)) * (Math.PI / 2);
+    if (wasAirborne && !jumpHeld && !hacks.autoJump) audioSys.playLand();
+  }
+
+  const px = player.x;
+  const py = player.y;
+  const pw = player.size;
+  const ph = player.size;
+
+  for (const obs of obstacles) {
+    if (obs.x + obs.w < px - 40 || obs.x > px + pw + 40) continue;
+
+    if (obs.type === "block") {
+      const horizOverlap = px + pw > obs.x + 2 && px < obs.x + obs.w - 2;
+      if (horizOverlap) {
+        const currBottom = py + ph;
+        if (player.vy >= 0 && prevBottom <= obs.y + 15 && currBottom >= obs.y) {
+          player.y = obs.y - ph;
+          player.vy = 0;
+          player.onGround = true;
+          player.angle = Math.round(player.angle / (Math.PI / 2)) * (Math.PI / 2);
+          if (wasAirborne && !jumpHeld && !hacks.autoJump) audioSys.playLand();
+        } else if (!hacks.noclip && py < obs.y + obs.h && currBottom > obs.y + 4) {
+          killPlayer();
+          return;
+        }
+      }
+    } else if (obs.type === "spike" && !hacks.noclip) {
+      const sx = obs.x + obs.w * 0.22;
+      const sw = obs.w * 0.56;
+      const sy = obs.y + obs.h * 0.25;
+      const sh = obs.h * 0.75;
+      if (px + pw > sx && px < sx + sw && py + ph > sy && py < sy + sh) {
+        killPlayer();
+        return;
+      }
+    }
+  }
+}
+
+function drawBackground() {
+  const grad = ctx.createLinearGradient(0, 0, 0, GROUND_Y);
+  grad.addColorStop(0, activeLevel.bgTop);
+  grad.addColorStop(1, activeLevel.bgBottom);
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, canvas.width, GROUND_Y);
+
+  ctx.strokeStyle = activeLevel.gridStroke;
+  ctx.lineWidth = 1;
+  for (let x = -bgGridOffset; x < canvas.width; x += 48) {
+    ctx.beginPath();
+    ctx.moveTo(x, 0);
+    ctx.lineTo(x, GROUND_Y);
+    ctx.stroke();
+  }
+  for (let y = 0; y < GROUND_Y; y += 48) {
+    ctx.beginPath();
+    ctx.moveTo(0, y);
+    ctx.lineTo(canvas.width, y);
+    ctx.stroke();
+  }
+
+  ctx.fillStyle = activeLevel.groundFill;
+  ctx.fillRect(0, GROUND_Y, canvas.width, canvas.height - GROUND_Y);
+  ctx.strokeStyle = activeLevel.accent;
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(0, GROUND_Y);
+  ctx.lineTo(canvas.width, GROUND_Y);
+  ctx.stroke();
+}
+
+function drawObstacles() {
+  for (const obs of obstacles) {
+    if (obs.x + obs.w < -40 || obs.x > canvas.width + 40) continue;
+
+    if (obs.type === "block") {
+      ctx.fillStyle = activeLevel.blockFill;
+      ctx.fillRect(obs.x, obs.y, obs.w, obs.h);
+      ctx.strokeStyle = activeLevel.accent;
+      ctx.lineWidth = 2.5;
+      ctx.strokeRect(obs.x + 1, obs.y + 1, obs.w - 2, obs.h - 2);
+    } else if (obs.type === "spike") {
+      ctx.beginPath();
+      ctx.moveTo(obs.x, obs.y + obs.h);
+      ctx.lineTo(obs.x + obs.w / 2, obs.y);
+      ctx.lineTo(obs.x + obs.w, obs.y + obs.h);
+      ctx.closePath();
+      ctx.fillStyle = activeLevel.spikeFill;
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = "#ffffff";
+      ctx.stroke();
+    }
+  }
+}
+
+function drawPlayer() {
+  if (inMenu || gameOver) return;
+  const cx = player.x + player.size / 2;
+  const cy = player.y + player.size / 2;
+
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.rotate(player.angle);
+
+  ctx.fillStyle = cubeColor;
+  ctx.fillRect(-player.size / 2, -player.size / 2, player.size, player.size);
+
+  ctx.fillStyle = "#0b0f19";
+  ctx.fillRect(-9, -9, 18, 18);
+  ctx.fillStyle = "#ffffff";
+  ctx.fillRect(-4, -4, 8, 8);
+
+  ctx.restore();
+}
+
+function drawHUD() {
+  if (inMenu) return;
+
+  const pct = Math.min(100, Math.floor((distance / activeLevel.length) * 100));
+  const best = Math.max(pct, getBest(activeLevel.id));
+  const trackLabel = SOUNDTRACKS[activeLevel.trackKey]?.label || "";
+  const activeHacks = getActiveHackNames();
+
+  const barW = 360;
+  const barX = (canvas.width - barW) / 2;
+  ctx.fillStyle = "rgba(10, 15, 28, 0.82)";
+  ctx.fillRect(barX, 16, barW, 12);
+  ctx.fillStyle = activeLevel.accent;
+  ctx.fillRect(barX, 16, (barW * pct) / 100, 12);
+  ctx.strokeStyle = "#475569";
+  ctx.lineWidth = 1.5;
+  ctx.strokeRect(barX, 16, barW, 12);
+
+  ctx.fillStyle = "#f8fafc";
+  ctx.font = "bold 14px Segoe UI";
+  ctx.textAlign = "center";
+  ctx.fillText(
+    `${activeLevel.id}. ${activeLevel.name} [${activeLevel.difficulty}] — ${pct}% • Att ${attempt} • Best ${best}%`,
+    canvas.width / 2,
+    46
+  );
+
+  ctx.fillStyle = "rgba(226, 232, 240, 0.8)";
+  ctx.font = "12px Segoe UI";
+  ctx.textAlign = "left";
+  ctx.fillText(
+    `♪ ${trackLabel}  |  H: Hacks  |  Esc: Levels  |  R: Retry`,
+    16,
+    26
+  );
+
+  if (activeHacks.length > 0) {
+    ctx.fillStyle = "#fda4af";
+    ctx.font = "bold 12px Segoe UI";
+    ctx.textAlign = "right";
+    ctx.fillText(activeHacks.join(" • "), canvas.width - 16, 26);
+    ctx.textAlign = "left";
+  }
+
+  if (gameOver || won) {
+    ctx.fillStyle = "rgba(7, 10, 18, 0.76)";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    ctx.textAlign = "center";
+    ctx.fillStyle = won ? "#4ade80" : "#f43f5e";
+    ctx.font = "bold 40px Segoe UI";
+    ctx.fillText(won ? `${activeLevel.name.toUpperCase()} COMPLETE!` : "CRASHED!", canvas.width / 2, canvas.height / 2 - 20);
+
+    ctx.fillStyle = "#f8fafc";
+    ctx.font = "18px Segoe UI";
+    ctx.fillText(
+      `Reached ${pct}% on Attempt ${attempt} — Press SPACE or Click to retry (Esc for menu)`,
+      canvas.width / 2,
+      canvas.height / 2 + 24
+    );
+    ctx.textAlign = "left";
+  }
+}
+
+function drawParticles() {
+  for (const p of particles) {
+    ctx.globalAlpha = Math.max(0, p.life);
+    ctx.fillStyle = p.color;
+    ctx.fillRect(p.x - p.size / 2, p.y - p.size / 2, p.size, p.size);
+  }
+  ctx.globalAlpha = 1;
+}
+
+function loop() {
+  update();
+  drawBackground();
+  drawObstacles();
+  drawPlayer();
+  drawParticles();
+  drawHUD();
+  requestAnimationFrame(loop);
+}
+
+audioSys.updateButtons();
+renderColorPicker();
+updateHackUI();
+renderMenu();
+loop();
+</script>
+</body>
+</html>
