@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Geo Dash — HTML Game</title>
+  <title>Geo Dash — 6 Levels</title>
   <style>
     * { box-sizing: border-box; }
     body {
@@ -32,111 +32,49 @@
       box-shadow: 0 0 40px rgba(56, 189, 248, 0.18);
       background: #0f172a;
     }
-    #menu, #hackModal {
+    #menu {
       position: absolute;
       inset: 0;
-      background: rgba(7, 10, 18, 0.94);
+      background: rgba(7, 10, 18, 0.92);
       border-radius: 10px;
-      padding: 20px 26px;
+      padding: 24px 28px;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      gap: 10px;
-      z-index: 5;
     }
-    #hackModal {
-      background: rgba(7, 10, 18, 0.96);
-      z-index: 10;
-    }
-    .hidden { display: none !important; }
+    #menu.hidden { display: none; }
     .menu-header {
       display: flex;
       justify-content: space-between;
-      align-items: center;
+      align-items: baseline;
       border-bottom: 1px solid #1e293b;
-      padding-bottom: 10px;
-      gap: 12px;
-      flex-wrap: wrap;
+      padding-bottom: 12px;
     }
-    .menu-header h1, .hack-header h2 {
+    .menu-header h1 {
       margin: 0;
-      font-size: 24px;
+      font-size: 26px;
       letter-spacing: 0.5px;
     }
-    .hack-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      border-bottom: 1px solid #273249;
-      padding-bottom: 10px;
-    }
-    .header-controls {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-    .picker-box {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      background: #111827;
-      border: 1px solid #263248;
-      border-radius: 7px;
-      padding: 4px 8px;
-      font-size: 12px;
-      color: #cbd5e1;
-    }
-    .swatch {
-      width: 18px;
-      height: 18px;
-      border-radius: 4px;
-      border: 1.5px solid rgba(255, 255, 255, 0.25);
-      cursor: pointer;
-      padding: 0;
-    }
-    .swatch.active {
-      outline: 2px solid #ffffff;
-      outline-offset: 1px;
-    }
-    input[type="color"] {
-      width: 22px;
-      height: 22px;
-      border: none;
-      background: transparent;
-      cursor: pointer;
-      padding: 0;
-    }
-    .icon-btn {
-      background: #111827;
-      color: #f8fafc;
-      border: 1px solid #263248;
-      border-radius: 7px;
-      padding: 5px 10px;
-      font-size: 12px;
-      font-weight: 600;
-      cursor: pointer;
-    }
-    .icon-btn:hover, .icon-btn.hack-active {
-      border-color: #f43f5e;
-      color: #fda4af;
+    .menu-sub {
+      color: #94a3b8;
+      font-size: 13px;
     }
     .grid {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
-      gap: 12px;
-      margin: 6px 0;
+      gap: 14px;
+      margin: 16px 0;
     }
     .lvl-card {
       background: #111827;
       border: 1.5px solid #263248;
       border-radius: 8px;
-      padding: 12px 14px;
+      padding: 14px;
       cursor: pointer;
       transition: transform 0.12s ease, border-color 0.12s ease, background 0.12s ease;
       display: flex;
       flex-direction: column;
-      gap: 4px;
+      gap: 6px;
     }
     .lvl-card:hover, .lvl-card.selected {
       transform: translateY(-2px);
@@ -159,16 +97,9 @@
       background: var(--accent, #38bdf8);
     }
     .lvl-title {
-      font-size: 17px;
+      font-size: 18px;
       font-weight: 700;
       color: #f8fafc;
-    }
-    .lvl-track {
-      font-size: 11px;
-      color: #94a3b8;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
     }
     .bar-track {
       width: 100%;
@@ -176,7 +107,7 @@
       background: #0b101b;
       border-radius: 999px;
       overflow: hidden;
-      margin-top: 2px;
+      margin-top: 4px;
     }
     .bar-fill {
       height: 100%;
@@ -189,84 +120,21 @@
       display: flex;
       justify-content: space-between;
     }
-    .hack-grid {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 12px;
-      margin: 8px 0;
-    }
-    .hack-toggle {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      background: #111827;
-      border: 1.5px solid #263248;
-      border-radius: 8px;
-      padding: 12px 14px;
-      cursor: pointer;
-      color: #f8fafc;
-      font-size: 14px;
-      font-weight: 600;
-    }
-    .hack-toggle small {
-      display: block;
-      color: #94a3b8;
-      font-weight: 400;
-      font-size: 11px;
-      margin-top: 2px;
-    }
-    .hack-toggle.on {
-      border-color: #f43f5e;
-      background: #241019;
-    }
-    .pill {
-      padding: 3px 9px;
-      border-radius: 999px;
-      font-size: 11px;
-      font-weight: 700;
-      background: #1e293b;
-      color: #94a3b8;
-    }
-    .hack-toggle.on .pill {
-      background: #f43f5e;
-      color: #ffffff;
-    }
-    .speed-row {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      background: #111827;
-      border: 1.5px solid #263248;
-      border-radius: 8px;
-      padding: 12px 14px;
-      gap: 14px;
-    }
-    .speed-row input[type="range"] {
-      flex: 1;
-      accent-color: #f43f5e;
-      cursor: pointer;
-    }
-    .hack-actions {
-      display: flex;
-      gap: 10px;
-      flex-wrap: wrap;
-    }
     .menu-footer {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      font-size: 12px;
+      font-size: 13px;
       color: #94a3b8;
       border-top: 1px solid #1e293b;
-      padding-top: 10px;
-      gap: 12px;
+      padding-top: 12px;
     }
     button.play-btn {
       background: #38bdf8;
       color: #070a12;
       border: none;
       border-radius: 6px;
-      padding: 8px 18px;
+      padding: 9px 20px;
       font-weight: 700;
       font-size: 14px;
       cursor: pointer;
@@ -281,50 +149,14 @@
   <div id="menu">
     <div class="menu-header">
       <h1>GEO DASH</h1>
-      <div class="header-controls">
-        <div class="picker-box" title="Choose your cube color">
-          <span>Cube:</span>
-          <div id="swatches" style="display:flex;gap:4px;"></div>
-          <input type="color" id="customColorInput" aria-label="Custom cube color" />
-        </div>
-        <button class="icon-btn" id="openHacksBtn" title="Open Hack Menu (H)">Hacks</button>
-        <button class="icon-btn" id="musicToggleBtn" title="Toggle Level Soundtrack (M)">Music: ON</button>
-        <button class="icon-btn" id="soundToggleBtn" title="Toggle Sound Effects (V)">SFX: ON</button>
-      </div>
+      <span class="menu-sub">Keys 1–6 to select • Space / W / Up / Click to jump • Esc for menu</span>
     </div>
 
     <div class="grid" id="levelGrid"></div>
 
     <div class="menu-footer">
-      <span id="menuHint">1–6 select • Space/W/Up/Click jump • H hacks • R retry • M music • V SFX • Esc menu</span>
+      <span id="menuHint">Select a level to launch. Best progress saves locally per level.</span>
       <button class="play-btn" id="startSelectedBtn">Play Selected</button>
-    </div>
-  </div>
-
-  <div id="hackModal" class="hidden">
-    <div class="hack-header">
-      <h2>HACK MENU</h2>
-      <button class="icon-btn" id="closeHacksBtn">Close (H / Esc)</button>
-    </div>
-
-    <div class="hack-grid" id="hackToggles"></div>
-
-    <div class="speed-row">
-      <div>
-        <strong style="font-size:14px;">Speedhack: <span id="speedLabel">1.00x</span></strong>
-        <div style="font-size:11px;color:#94a3b8;">Adjusts game scroll &amp; physics speed</div>
-      </div>
-      <input type="range" id="speedSlider" min="0.5" max="2.0" step="0.05" value="1.0" />
-    </div>
-
-    <div class="hack-actions">
-      <button class="icon-btn" id="unlockAllBtn">Set All Best to 100%</button>
-      <button class="icon-btn" id="resetBestBtn">Reset All Best to 0%</button>
-    </div>
-
-    <div class="menu-footer">
-      <span>Changes apply immediately—even mid-run.</span>
-      <span style="color:#fda4af;font-weight:600;" id="activeHacksSummary">No active hacks</span>
     </div>
   </div>
 </div>
@@ -333,25 +165,12 @@
 const canvas = document.getElementById("game");
 const ctx = canvas.getContext("2d");
 const menuEl = document.getElementById("menu");
-const hackModal = document.getElementById("hackModal");
 const gridEl = document.getElementById("levelGrid");
 const startBtn = document.getElementById("startSelectedBtn");
-const swatchesEl = document.getElementById("swatches");
-const customColorInput = document.getElementById("customColorInput");
-const musicToggleBtn = document.getElementById("musicToggleBtn");
-const soundToggleBtn = document.getElementById("soundToggleBtn");
-const openHacksBtn = document.getElementById("openHacksBtn");
-const closeHacksBtn = document.getElementById("closeHacksBtn");
-const hackTogglesEl = document.getElementById("hackToggles");
-const speedSlider = document.getElementById("speedSlider");
-const speedLabel = document.getElementById("speedLabel");
-const activeHacksSummary = document.getElementById("activeHacksSummary");
-const unlockAllBtn = document.getElementById("unlockAllBtn");
-const resetBestBtn = document.getElementById("resetBestBtn");
 
 const GROUND_Y = 392;
 
-// --- Obstacle & Level Data ---
+// Obstacle helpers
 function spike(x, surfaceY = GROUND_Y, w = 34, h = 36) {
   return { type: "spike", x, y: surfaceY - h, w, h };
 }
@@ -359,63 +178,18 @@ function block(x, topY, w = 52, h = GROUND_Y - topY) {
   return { type: "block", x, y: topY, w, h };
 }
 
-const SOUNDTRACKS = {
-  stereo_madness: {
-    label: "Stereo Madness",
-    bpm: 132,
-    wave: "sawtooth",
-    bassWave: "triangle",
-    lead: [440, 523.25, 659.25, 523.25, 392, 493.88, 587.33, 493.88, 349.23, 440, 523.25, 440, 392, 493.88, 587.33, 659.25],
-    bass: [110, 110, 130.81, 130.81, 98, 98, 123.47, 123.47, 87.31, 87.31, 110, 110, 98, 98, 123.47, 146.83]
-  },
-  dry_out: {
-    label: "Dry Out",
-    bpm: 138,
-    wave: "square",
-    bassWave: "triangle",
-    lead: [493.88, 0, 587.33, 659.25, 783.99, 659.25, 587.33, 493.88, 440, 0, 523.25, 659.25, 587.33, 523.25, 493.88, 440],
-    bass: [123.47, 123.47, 123.47, 123.47, 146.83, 146.83, 146.83, 146.83, 110, 110, 110, 110, 98, 98, 110, 123.47]
-  },
-  electroman_adventures: {
-    label: "Electroman Adventures",
-    bpm: 142,
-    wave: "sawtooth",
-    bassWave: "sawtooth",
-    lead: [329.63, 440, 659.25, 587.33, 440, 523.25, 659.25, 783.99, 659.25, 587.33, 493.88, 587.33, 659.25, 523.25, 440, 392],
-    bass: [82.41, 82.41, 110, 110, 82.41, 82.41, 130.81, 130.81, 98, 98, 123.47, 123.47, 82.41, 82.41, 110, 98]
-  },
-  ultimate_destruction: {
-    label: "Ultimate Destruction",
-    bpm: 150,
-    wave: "sawtooth",
-    bassWave: "square",
-    lead: [293.66, 349.23, 440, 587.33, 523.25, 440, 392, 349.23, 293.66, 440, 587.33, 698.46, 659.25, 587.33, 440, 349.23],
-    bass: [73.42, 73.42, 87.31, 87.31, 73.42, 73.42, 98, 98, 73.42, 73.42, 110, 110, 87.31, 87.31, 98, 73.42]
-  },
-  dash: {
-    label: "Dash",
-    bpm: 156,
-    wave: "square",
-    bassWave: "sawtooth",
-    lead: [392, 523.25, 659.25, 783.99, 659.25, 523.25, 587.33, 783.99, 698.46, 587.33, 523.25, 659.25, 783.99, 880, 783.99, 659.25],
-    bass: [98, 130.81, 146.83, 130.81, 98, 130.81, 146.83, 196, 87.31, 110, 130.81, 146.83, 98, 130.81, 146.83, 98]
-  },
-  deadlocked: {
-    label: "Deadlocked",
-    bpm: 164,
-    wave: "sawtooth",
-    bassWave: "square",
-    lead: [311.13, 0, 466.16, 440, 311.13, 392, 466.16, 587.33, 523.25, 466.16, 392, 311.13, 293.66, 392, 440, 466.16],
-    bass: [77.78, 77.78, 116.54, 110, 77.78, 77.78, 98, 116.54, 65.41, 77.78, 98, 110, 73.42, 77.78, 98, 77.78]
-  }
-};
-
+// 6 Tuned Levels:
+// 1. Lightning (Easy)
+// 2. Dropdown (Normal)
+// 3. Outer Space (Hard)
+// 4. Ultimate Destruction (Harder)
+// 5. Dash (Insane)
+// 6. Deadlocked (Demon)
 const LEVELS = [
   {
     id: 1,
     name: "Lightning",
     difficulty: "Easy",
-    trackKey: "stereo_madness",
     accent: "#4ade80",
     bgTop: "#071f1a",
     bgBottom: "#134e4a",
@@ -442,7 +216,6 @@ const LEVELS = [
     id: 2,
     name: "Dropdown",
     difficulty: "Normal",
-    trackKey: "dry_out",
     accent: "#38bdf8",
     bgTop: "#09172a",
     bgBottom: "#1e3a8a",
@@ -457,6 +230,7 @@ const LEVELS = [
     build() {
       const o = [];
       o.push(spike(900), spike(1320), spike(1356));
+      // Drop from elevated platform right before spikes
       o.push(block(1720, GROUND_Y - 92, 150), spike(1940), spike(2280));
       o.push(block(2680, GROUND_Y - 48, 95), block(2775, GROUND_Y - 96, 95), spike(2805, GROUND_Y - 96));
       o.push(block(3180, GROUND_Y - 96, 140), spike(3400), spike(3436));
@@ -469,7 +243,6 @@ const LEVELS = [
     id: 3,
     name: "Outer Space",
     difficulty: "Hard",
-    trackKey: "electroman_adventures",
     accent: "#a78bfa",
     bgTop: "#090618",
     bgBottom: "#2e1065",
@@ -497,7 +270,6 @@ const LEVELS = [
     id: 4,
     name: "Ultimate Destruction",
     difficulty: "Harder",
-    trackKey: "ultimate_destruction",
     accent: "#fb923c",
     bgTop: "#1c0a06",
     bgBottom: "#7c2d12",
@@ -526,7 +298,6 @@ const LEVELS = [
     id: 5,
     name: "Dash",
     difficulty: "Insane",
-    trackKey: "dash",
     accent: "#f43f5e",
     bgTop: "#1b0714",
     bgBottom: "#831843",
@@ -556,7 +327,6 @@ const LEVELS = [
     id: 6,
     name: "Deadlocked",
     difficulty: "Demon",
-    trackKey: "deadlocked",
     accent: "#ef4444",
     bgTop: "#090408",
     bgBottom: "#450a0a",
@@ -597,297 +367,6 @@ function setBest(id, pct) {
   }
 }
 
-// --- Hack State ---
-const hacks = {
-  noclip: false,
-  noSpikes: false,
-  noBlocks: false,
-  infiniteJump: false,
-  autoJump: false,
-  speed: 1.0
-};
-
-const HACK_DEFS = [
-  { key: "noclip", label: "Noclip", desc: "Phase through spikes and walls without dying" },
-  { key: "noSpikes", label: "No Spikes", desc: "Remove spike hazards in the current level" },
-  { key: "noBlocks", label: "No Blocks", desc: "Remove solid block obstacles in the current level" },
-  { key: "infiniteJump", label: "Infinite Jump", desc: "Jump again while airborne" },
-  { key: "autoJump", label: "Auto-Jump", desc: "Automatically jump on touch without holding" }
-];
-
-function getActiveHackNames() {
-  const active = HACK_DEFS.filter((h) => hacks[h.key]).map((h) => h.label);
-  if (Math.abs(hacks.speed - 1.0) > 0.001) {
-    active.push(`Speed ${hacks.speed.toFixed(2)}x`);
-  }
-  return active;
-}
-
-function buildFilteredObstacles() {
-  return activeLevel.build().filter((obs) => {
-    if (hacks.noSpikes && obs.type === "spike") return false;
-    if (hacks.noBlocks && obs.type === "block") return false;
-    return true;
-  });
-}
-
-// --- Web Audio SFX & Level Soundtracks ---
-const audioSys = {
-  ctx: null,
-  sfxMuted: localStorage.getItem("geoDashSfxMuted") === "true",
-  musicMuted: localStorage.getItem("geoDashMusicMuted") === "true",
-  currentTrackKey: null,
-  stepIndex: 0,
-  nextStepTime: 0,
-  timerId: null,
-
-  ensureContext() {
-    if (!this.ctx) {
-      const AudioCtx = window.AudioContext || window.webkitAudioContext;
-      if (AudioCtx) this.ctx = new AudioCtx();
-    }
-    if (this.ctx && this.ctx.state === "suspended") {
-      this.ctx.resume().catch(() => {});
-    }
-    return this.ctx;
-  },
-
-  updateButtons() {
-    soundToggleBtn.textContent = this.sfxMuted ? "SFX: OFF" : "SFX: ON";
-    musicToggleBtn.textContent = this.musicMuted ? "Music: OFF" : "Music: ON";
-  },
-
-  setSfxMuted(val) {
-    this.sfxMuted = Boolean(val);
-    localStorage.setItem("geoDashSfxMuted", String(this.sfxMuted));
-    this.updateButtons();
-  },
-
-  setMusicMuted(val) {
-    this.musicMuted = Boolean(val);
-    localStorage.setItem("geoDashMusicMuted", String(this.musicMuted));
-    this.updateButtons();
-    if (this.musicMuted) {
-      this.stopMusic();
-    } else if (this.currentTrackKey) {
-      this.startMusic(this.currentTrackKey, true);
-    }
-  },
-
-  toggleSfx() {
-    this.setSfxMuted(!this.sfxMuted);
-    if (!this.sfxMuted) this.playJump();
-  },
-
-  toggleMusic() {
-    this.setMusicMuted(!this.musicMuted);
-  },
-
-  startMusic(trackKey, preserveStep = false) {
-    this.currentTrackKey = trackKey;
-    if (!preserveStep) this.stepIndex = 0;
-    this.stopMusic(false);
-    if (this.musicMuted) return;
-
-    const audioCtx = this.ensureContext();
-    const track = SOUNDTRACKS[trackKey];
-    if (!audioCtx || !track) return;
-
-    this.nextStepTime = audioCtx.currentTime + 0.04;
-    const stepDuration = 60 / track.bpm / 2;
-
-    const schedule = () => {
-      if (this.musicMuted || !this.ctx || this.currentTrackKey !== trackKey) return;
-      while (this.nextStepTime < this.ctx.currentTime + 0.14) {
-        this.scheduleStep(track, this.stepIndex, this.nextStepTime, stepDuration);
-        this.nextStepTime += stepDuration;
-        this.stepIndex = (this.stepIndex + 1) % track.lead.length;
-      }
-      this.timerId = window.setTimeout(schedule, 35);
-    };
-    schedule();
-  },
-
-  stopMusic(clearKey = true) {
-    if (this.timerId) {
-      clearTimeout(this.timerId);
-      this.timerId = null;
-    }
-    if (clearKey) this.currentTrackKey = null;
-  },
-
-  scheduleStep(track, idx, time, dur) {
-    const audioCtx = this.ctx;
-    if (!audioCtx) return;
-
-    const bassFreq = track.bass[idx];
-    if (bassFreq > 0) {
-      const bOsc = audioCtx.createOscillator();
-      const bFilter = audioCtx.createBiquadFilter();
-      const bGain = audioCtx.createGain();
-      bOsc.type = track.bassWave;
-      bOsc.frequency.setValueAtTime(bassFreq, time);
-
-      bFilter.type = "lowpass";
-      bFilter.frequency.setValueAtTime(520, time);
-
-      bGain.gain.setValueAtTime(0.065, time);
-      bGain.gain.exponentialRampToValueAtTime(0.001, time + dur * 0.92);
-
-      bOsc.connect(bFilter);
-      bFilter.connect(bGain);
-      bGain.connect(audioCtx.destination);
-      bOsc.start(time);
-      bOsc.stop(time + dur);
-    }
-
-    const leadFreq = track.lead[idx];
-    if (leadFreq > 0) {
-      const lOsc = audioCtx.createOscillator();
-      const lFilter = audioCtx.createBiquadFilter();
-      const lGain = audioCtx.createGain();
-      lOsc.type = track.wave;
-      lOsc.frequency.setValueAtTime(leadFreq, time);
-
-      lFilter.type = "lowpass";
-      lFilter.frequency.setValueAtTime(2200, time);
-
-      lGain.gain.setValueAtTime(0.045, time);
-      lGain.gain.exponentialRampToValueAtTime(0.001, time + dur * 0.88);
-
-      lOsc.connect(lFilter);
-      lFilter.connect(lGain);
-      lGain.connect(audioCtx.destination);
-      lOsc.start(time);
-      lOsc.stop(time + dur);
-    }
-  },
-
-  playJump() {
-    if (this.sfxMuted) return;
-    const audioCtx = this.ensureContext();
-    if (!audioCtx) return;
-    const now = audioCtx.currentTime;
-    const osc = audioCtx.createOscillator();
-    const gain = audioCtx.createGain();
-    osc.type = "triangle";
-    osc.frequency.setValueAtTime(240, now);
-    osc.frequency.exponentialRampToValueAtTime(620, now + 0.11);
-    gain.gain.setValueAtTime(0.14, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
-    osc.connect(gain);
-    gain.connect(audioCtx.destination);
-    osc.start(now);
-    osc.stop(now + 0.125);
-  },
-
-  playLand() {
-    if (this.sfxMuted) return;
-    const audioCtx = this.ensureContext();
-    if (!audioCtx) return;
-    const now = audioCtx.currentTime;
-    const osc = audioCtx.createOscillator();
-    const gain = audioCtx.createGain();
-    osc.type = "sine";
-    osc.frequency.setValueAtTime(140, now);
-    osc.frequency.exponentialRampToValueAtTime(52, now + 0.06);
-    gain.gain.setValueAtTime(0.09, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.065);
-    osc.connect(gain);
-    gain.connect(audioCtx.destination);
-    osc.start(now);
-    osc.stop(now + 0.07);
-  },
-
-  playCrash() {
-    if (this.sfxMuted) return;
-    const audioCtx = this.ensureContext();
-    if (!audioCtx) return;
-    const now = audioCtx.currentTime;
-
-    const bufferSize = Math.floor(audioCtx.sampleRate * 0.24);
-    const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
-    const data = buffer.getChannelData(0);
-    for (let i = 0; i < bufferSize; i++) {
-      data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / bufferSize, 1.5);
-    }
-    const noise = audioCtx.createBufferSource();
-    noise.buffer = buffer;
-
-    const filter = audioCtx.createBiquadFilter();
-    filter.type = "lowpass";
-    filter.frequency.setValueAtTime(1200, now);
-    filter.frequency.exponentialRampToValueAtTime(160, now + 0.23);
-
-    const noiseGain = audioCtx.createGain();
-    noiseGain.gain.setValueAtTime(0.24, now);
-    noiseGain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
-
-    noise.connect(filter);
-    filter.connect(noiseGain);
-    noiseGain.connect(audioCtx.destination);
-    noise.start(now);
-    noise.stop(now + 0.24);
-
-    const osc = audioCtx.createOscillator();
-    const oscGain = audioCtx.createGain();
-    osc.type = "sawtooth";
-    osc.frequency.setValueAtTime(190, now);
-    osc.frequency.exponentialRampToValueAtTime(48, now + 0.22);
-    oscGain.gain.setValueAtTime(0.14, now);
-    oscGain.gain.exponentialRampToValueAtTime(0.001, now + 0.23);
-    osc.connect(oscGain);
-    oscGain.connect(audioCtx.destination);
-    osc.start(now);
-    osc.stop(now + 0.23);
-  },
-
-  playWin() {
-    if (this.sfxMuted) return;
-    const audioCtx = this.ensureContext();
-    if (!audioCtx) return;
-    const notes = [523.25, 659.25, 783.99, 1046.5];
-    notes.forEach((freq, idx) => {
-      const start = audioCtx.currentTime + idx * 0.08;
-      const osc = audioCtx.createOscillator();
-      const gain = audioCtx.createGain();
-      osc.type = "triangle";
-      osc.frequency.setValueAtTime(freq, start);
-      gain.gain.setValueAtTime(0.14, start);
-      gain.gain.exponentialRampToValueAtTime(0.001, start + 0.22);
-      osc.connect(gain);
-      gain.connect(audioCtx.destination);
-      osc.start(start);
-      osc.stop(start + 0.23);
-    });
-  }
-};
-
-// --- Cube Color Picker ---
-const PRESET_COLORS = ["#38bdf8", "#4ade80", "#facc15", "#fb923c", "#f43f5e", "#c084fc", "#f8fafc"];
-let cubeColor = localStorage.getItem("geoDashCubeColor") || "#38bdf8";
-
-function renderColorPicker() {
-  customColorInput.value = cubeColor;
-  swatchesEl.innerHTML = "";
-  PRESET_COLORS.forEach((hex) => {
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.className = "swatch" + (hex.toLowerCase() === cubeColor.toLowerCase() ? " active" : "");
-    btn.style.background = hex;
-    btn.title = hex;
-    btn.addEventListener("click", () => setCubeColor(hex));
-    swatchesEl.appendChild(btn);
-  });
-}
-
-function setCubeColor(hex) {
-  if (!/^#[0-9a-fA-F]{6}$/.test(hex)) return;
-  cubeColor = hex;
-  localStorage.setItem("geoDashCubeColor", cubeColor);
-  renderColorPicker();
-}
-
 let selectedIndex = 0;
 let activeLevel = LEVELS[0];
 let inMenu = true;
@@ -913,7 +392,6 @@ function renderMenu() {
   gridEl.innerHTML = "";
   LEVELS.forEach((lvl, idx) => {
     const best = getBest(lvl.id);
-    const trackName = SOUNDTRACKS[lvl.trackKey]?.label || "";
     const card = document.createElement("div");
     card.className = "lvl-card" + (idx === selectedIndex ? " selected" : "");
     card.style.setProperty("--accent", lvl.accent);
@@ -923,7 +401,6 @@ function renderMenu() {
         <span class="diff-badge">${lvl.difficulty}</span>
       </div>
       <div class="lvl-title">${lvl.name}</div>
-      <div class="lvl-track">♪ ${trackName}</div>
       <div class="bar-track">
         <div class="bar-fill" style="width:${best}%"></div>
       </div>
@@ -940,69 +417,19 @@ function renderMenu() {
   });
 }
 
-function updateHackUI() {
-  const active = getActiveHackNames();
-  const hasAny = active.length > 0;
-  openHacksBtn.classList.toggle("hack-active", hasAny);
-  openHacksBtn.textContent = hasAny ? `Hacks (${active.length})` : "Hacks";
-  activeHacksSummary.textContent = hasAny ? `Active: ${active.join(" • ")}` : "No active hacks";
-  speedLabel.textContent = `${hacks.speed.toFixed(2)}x`;
-  speedSlider.value = String(hacks.speed);
-
-  hackTogglesEl.innerHTML = "";
-  HACK_DEFS.forEach((def) => {
-    const isOn = Boolean(hacks[def.key]);
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.className = "hack-toggle" + (isOn ? " on" : "");
-    btn.innerHTML = `
-      <div>
-        <span>${def.label}</span>
-        <small>${def.desc}</small>
-      </div>
-      <span class="pill">${isOn ? "ON" : "OFF"}</span>
-    `;
-    btn.addEventListener("click", () => {
-      hacks[def.key] = !hacks[def.key];
-      if ((def.key === "noSpikes" || def.key === "noBlocks") && !inMenu) {
-        obstacles = buildFilteredObstacles();
-      }
-      updateHackUI();
-    });
-    hackTogglesEl.appendChild(btn);
-  });
-}
-
-function openHacks() {
-  jumpHeld = false;
-  updateHackUI();
-  hackModal.classList.remove("hidden");
-}
-
-function closeHacks() {
-  hackModal.classList.add("hidden");
-}
-
 function openMenu() {
-  closeHacks();
   inMenu = true;
   jumpHeld = false;
-  audioSys.stopMusic(true);
-  renderColorPicker();
-  updateHackUI();
   renderMenu();
   menuEl.classList.remove("hidden");
 }
 
 function launchLevel(idx) {
-  closeHacks();
-  audioSys.ensureContext();
   selectedIndex = idx;
   activeLevel = LEVELS[idx];
   inMenu = false;
   menuEl.classList.add("hidden");
   resetAttempt(true);
-  audioSys.startMusic(activeLevel.trackKey, false);
 }
 
 function spawnBurst(x, y, color, count = 24) {
@@ -1026,91 +453,36 @@ function resetAttempt(firstAttempt = false) {
   gameOver = false;
   won = false;
   particles = [];
-  obstacles = buildFilteredObstacles();
+  obstacles = activeLevel.build();
   player.y = GROUND_Y - player.size;
   player.vy = 0;
   player.onGround = true;
   player.angle = 0;
-  if (!inMenu && !audioSys.musicMuted) {
-    audioSys.startMusic(activeLevel.trackKey, false);
-  }
 }
 
 function triggerJump() {
-  if (inMenu || !hackModal.classList.contains("hidden")) return;
+  if (inMenu) return;
   if (gameOver || won) {
     resetAttempt(false);
     return;
   }
-  if (player.onGround || hacks.infiniteJump) {
-    player.vy = activeLevel.jumpForce * hacks.speed;
+  if (player.onGround) {
+    player.vy = activeLevel.jumpForce;
     player.onGround = false;
-    audioSys.playJump();
-    spawnBurst(player.x + player.size / 2, GROUND_Y, cubeColor, 7);
+    spawnBurst(player.x + player.size / 2, GROUND_Y, activeLevel.accent, 7);
   }
 }
 
 function killPlayer() {
-  if (hacks.noclip || gameOver || won) return;
+  if (gameOver || won) return;
   gameOver = true;
-  audioSys.stopMusic(false);
-  audioSys.playCrash();
   const pct = Math.min(100, Math.floor((distance / activeLevel.length) * 100));
   setBest(activeLevel.id, pct);
   spawnBurst(player.x + player.size / 2, player.y + player.size / 2, "#f43f5e", 34);
 }
 
-customColorInput.addEventListener("input", (e) => setCubeColor(e.target.value));
-musicToggleBtn.addEventListener("click", () => audioSys.toggleMusic());
-soundToggleBtn.addEventListener("click", () => audioSys.toggleSfx());
-openHacksBtn.addEventListener("click", openHacks);
-closeHacksBtn.addEventListener("click", closeHacks);
-startBtn.addEventListener("click", () => launchLevel(selectedIndex));
-
-speedSlider.addEventListener("input", (e) => {
-  hacks.speed = Number(e.target.value) || 1.0;
-  updateHackUI();
-});
-
-unlockAllBtn.addEventListener("click", () => {
-  LEVELS.forEach((lvl) => setBest(lvl.id, 100));
-  renderMenu();
-});
-
-resetBestBtn.addEventListener("click", () => {
-  LEVELS.forEach((lvl) => localStorage.setItem(getBestKey(lvl.id), "0"));
-  renderMenu();
-});
-
 window.addEventListener("keydown", (e) => {
-  if (e.code === "KeyH") {
-    e.preventDefault();
-    if (hackModal.classList.contains("hidden")) openHacks();
-    else closeHacks();
-    return;
-  }
-
-  if (!hackModal.classList.contains("hidden")) {
-    if (e.code === "Escape") {
-      e.preventDefault();
-      closeHacks();
-    }
-    return;
-  }
-
-  if (e.code === "KeyV") {
-    audioSys.toggleSfx();
-    return;
-  }
-  if (e.code === "KeyM") {
-    if (!inMenu) {
-      audioSys.toggleMusic();
-    } else {
-      openMenu();
-    }
-    return;
-  }
-  if (e.code === "Escape") {
+  if (e.code === "Escape" || e.code === "KeyM") {
     if (!inMenu) openMenu();
     return;
   }
@@ -1150,8 +522,7 @@ window.addEventListener("keyup", (e) => {
 });
 
 canvas.addEventListener("pointerdown", () => {
-  if (inMenu || !hackModal.classList.contains("hidden")) return;
-  audioSys.ensureContext();
+  if (inMenu) return;
   jumpHeld = true;
   triggerJump();
 });
@@ -1159,49 +530,46 @@ window.addEventListener("pointerup", () => {
   jumpHeld = false;
 });
 
+startBtn.addEventListener("click", () => launchLevel(selectedIndex));
+
 function update() {
-  const s = inMenu ? 1.0 : hacks.speed;
-  const spd = (inMenu ? 3.5 : activeLevel.scrollSpeed) * s;
+  const spd = inMenu ? 3.5 : activeLevel.scrollSpeed;
   bgGridOffset = (bgGridOffset + spd * 0.45) % 48;
 
   for (let i = particles.length - 1; i >= 0; i--) {
     const p = particles[i];
-    p.x += p.vx * s;
-    p.y += p.vy * s;
-    p.vy += 0.22 * s;
-    p.life -= 0.025 * s;
+    p.x += p.vx;
+    p.y += p.vy;
+    p.vy += 0.22;
+    p.life -= 0.025;
     if (p.life <= 0) particles.splice(i, 1);
   }
 
-  if (inMenu || !hackModal.classList.contains("hidden") || gameOver || won) return;
+  if (inMenu || gameOver || won) return;
 
-  const moveStep = activeLevel.scrollSpeed * hacks.speed;
-  distance += moveStep;
+  distance += activeLevel.scrollSpeed;
   if (distance >= activeLevel.length) {
     won = true;
-    audioSys.stopMusic(false);
-    audioSys.playWin();
     setBest(activeLevel.id, 100);
     spawnBurst(player.x + player.size / 2, player.y + player.size / 2, "#4ade80", 42);
     return;
   }
 
   for (const obs of obstacles) {
-    obs.x -= moveStep;
+    obs.x -= activeLevel.scrollSpeed;
   }
 
-  if ((jumpHeld || hacks.autoJump) && player.onGround) {
+  if (jumpHeld && player.onGround) {
     triggerJump();
   }
 
-  const wasAirborne = !player.onGround;
   const prevBottom = player.y + player.size;
-  player.vy += activeLevel.gravity * hacks.speed;
+  player.vy += activeLevel.gravity;
   player.y += player.vy;
   player.onGround = false;
 
   if (!player.onGround) {
-    player.angle += ((Math.PI / 2) / 20) * hacks.speed;
+    player.angle += (Math.PI / 2) / 20;
   }
 
   if (player.y + player.size >= GROUND_Y) {
@@ -1209,7 +577,6 @@ function update() {
     player.vy = 0;
     player.onGround = true;
     player.angle = Math.round(player.angle / (Math.PI / 2)) * (Math.PI / 2);
-    if (wasAirborne && !jumpHeld && !hacks.autoJump) audioSys.playLand();
   }
 
   const px = player.x;
@@ -1229,13 +596,12 @@ function update() {
           player.vy = 0;
           player.onGround = true;
           player.angle = Math.round(player.angle / (Math.PI / 2)) * (Math.PI / 2);
-          if (wasAirborne && !jumpHeld && !hacks.autoJump) audioSys.playLand();
-        } else if (!hacks.noclip && py < obs.y + obs.h && currBottom > obs.y + 4) {
+        } else if (py < obs.y + obs.h && currBottom > obs.y + 4) {
           killPlayer();
           return;
         }
       }
-    } else if (obs.type === "spike" && !hacks.noclip) {
+    } else if (obs.type === "spike") {
       const sx = obs.x + obs.w * 0.22;
       const sw = obs.w * 0.56;
       const sy = obs.y + obs.h * 0.25;
@@ -1314,7 +680,7 @@ function drawPlayer() {
   ctx.translate(cx, cy);
   ctx.rotate(player.angle);
 
-  ctx.fillStyle = cubeColor;
+  ctx.fillStyle = activeLevel.accent;
   ctx.fillRect(-player.size / 2, -player.size / 2, player.size, player.size);
 
   ctx.fillStyle = "#0b0f19";
@@ -1330,8 +696,6 @@ function drawHUD() {
 
   const pct = Math.min(100, Math.floor((distance / activeLevel.length) * 100));
   const best = Math.max(pct, getBest(activeLevel.id));
-  const trackLabel = SOUNDTRACKS[activeLevel.trackKey]?.label || "";
-  const activeHacks = getActiveHackNames();
 
   const barW = 360;
   const barX = (canvas.width - barW) / 2;
@@ -1352,22 +716,10 @@ function drawHUD() {
     46
   );
 
-  ctx.fillStyle = "rgba(226, 232, 240, 0.8)";
+  ctx.fillStyle = "rgba(226, 232, 240, 0.75)";
   ctx.font = "12px Segoe UI";
   ctx.textAlign = "left";
-  ctx.fillText(
-    `♪ ${trackLabel}  |  H: Hacks  |  Esc: Levels  |  R: Retry`,
-    16,
-    26
-  );
-
-  if (activeHacks.length > 0) {
-    ctx.fillStyle = "#fda4af";
-    ctx.font = "bold 12px Segoe UI";
-    ctx.textAlign = "right";
-    ctx.fillText(activeHacks.join(" • "), canvas.width - 16, 26);
-    ctx.textAlign = "left";
-  }
+  ctx.fillText("Esc: Levels  |  R: Retry", 16, 26);
 
   if (gameOver || won) {
     ctx.fillStyle = "rgba(7, 10, 18, 0.76)";
@@ -1408,9 +760,6 @@ function loop() {
   requestAnimationFrame(loop);
 }
 
-audioSys.updateButtons();
-renderColorPicker();
-updateHackUI();
 renderMenu();
 loop();
 </script>
