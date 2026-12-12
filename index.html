@@ -147,10 +147,31 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
+      gap: 12px;
       font-size: 13px;
       color: #94a3b8;
       border-top: 1px solid #1e293b;
       padding-top: 12px;
+      flex-wrap: wrap;
+    }
+    .footer-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    button.secondary-btn {
+      background: #111827;
+      color: #f8fafc;
+      border: 1.5px solid #263248;
+      border-radius: 6px;
+      padding: 9px 16px;
+      font-weight: 700;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    button.secondary-btn:hover {
+      border-color: #38bdf8;
     }
     button.play-btn {
       background: #38bdf8;
@@ -163,6 +184,68 @@
       cursor: pointer;
     }
     button.play-btn:hover { filter: brightness(1.08); }
+    #soundtracksModal {
+      position: absolute;
+      inset: 0;
+      z-index: 20;
+      background: rgba(7, 10, 18, 0.96);
+      border-radius: 10px;
+      padding: 24px 28px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    #soundtracksModal.hidden { display: none; }
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid #1e293b;
+      padding-bottom: 12px;
+    }
+    .modal-header h2 {
+      margin: 0;
+      font-size: 20px;
+    }
+    .track-list {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin: 16px 0;
+    }
+    .track-row {
+      background: #111827;
+      border: 1px solid #263248;
+      border-radius: 8px;
+      padding: 10px 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      font-size: 13px;
+    }
+    .track-meta {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      min-width: 0;
+    }
+    .track-name {
+      font-weight: 700;
+      color: #f8fafc;
+    }
+    .track-link {
+      color: #38bdf8;
+      text-decoration: none;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .track-link:hover {
+      text-decoration: underline;
+    }
   </style>
 </head>
 <body>
@@ -182,7 +265,22 @@
 
     <div class="menu-footer">
       <span id="menuHint">Each level switches modes via portals (Cube, Ship, Ball, UFO).</span>
-      <button class="play-btn" id="startSelectedBtn" type="button">Play Selected</button>
+      <div class="footer-actions">
+        <button class="secondary-btn" id="soundtracksBtn" type="button">Soundtracks</button>
+        <button class="play-btn" id="startSelectedBtn" type="button">Play Selected</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="soundtracksModal" class="hidden" role="dialog" aria-modal="true" aria-labelledby="soundtracksTitle">
+    <div class="modal-header">
+      <h2 id="soundtracksTitle">Level Soundtracks</h2>
+      <button class="secondary-btn" id="closeSoundtracksBtn" type="button">Close</button>
+    </div>
+    <div class="track-list" id="trackList"></div>
+    <div class="menu-footer">
+      <span>Audio files are loaded from each level's configured path.</span>
+      <button class="play-btn" id="doneSoundtracksBtn" type="button">Back to Levels</button>
     </div>
   </div>
 </div>
@@ -194,6 +292,11 @@ const menuEl = document.getElementById("menu");
 const gridEl = document.getElementById("levelGrid");
 const startBtn = document.getElementById("startSelectedBtn");
 const musicToggleBtn = document.getElementById("musicToggleBtn");
+const soundtracksBtn = document.getElementById("soundtracksBtn");
+const soundtracksModal = document.getElementById("soundtracksModal");
+const closeSoundtracksBtn = document.getElementById("closeSoundtracksBtn");
+const doneSoundtracksBtn = document.getElementById("doneSoundtracksBtn");
+const trackListEl = document.getElementById("trackList");
 
 const GROUND_Y = 392;
 const CEILING_Y = 54;
@@ -565,6 +668,39 @@ function setMode(nextMode) {
   spawnBurst(player.x + player.size / 2, player.y + player.size / 2, MODE_COLORS[nextMode] || "#38bdf8", 16);
 }
 
+function renderSoundtracks() {
+  if (!trackListEl) return;
+  trackListEl.innerHTML = "";
+  LEVELS.forEach((lvl) => {
+    const resolvedUrl = new URL(lvl.audioSrc, window.location.href).href;
+    const row = document.createElement("div");
+    row.className = "track-row";
+    row.innerHTML = `
+      <div class="track-meta">
+        <span class="track-name">#${lvl.id} ${lvl.name}</span>
+        <a class="track-link" href="${lvl.audioSrc}" target="_blank" rel="noopener noreferrer" title="${resolvedUrl}">${lvl.audioSrc}</a>
+      </div>
+      <a class="secondary-btn" href="${lvl.audioSrc}" target="_blank" rel="noopener noreferrer">Open</a>
+    `;
+    trackListEl.appendChild(row);
+  });
+}
+
+function openSoundtracks() {
+  renderSoundtracks();
+  if (soundtracksModal) {
+    soundtracksModal.classList.remove("hidden");
+    soundtracksModal.style.display = "flex";
+  }
+}
+
+function closeSoundtracks() {
+  if (soundtracksModal) {
+    soundtracksModal.classList.add("hidden");
+    soundtracksModal.style.display = "none";
+  }
+}
+
 function renderMenu() {
   if (!gridEl) return;
   gridEl.innerHTML = "";
@@ -598,6 +734,7 @@ function renderMenu() {
 function openMenu() {
   inMenu = true;
   jumpHeld = false;
+  closeSoundtracks();
   soundtrack.stop();
   renderMenu();
   if (menuEl) {
@@ -610,6 +747,7 @@ function launchLevel(idx) {
   selectedIndex = idx;
   activeLevel = LEVELS[idx];
   inMenu = false;
+  closeSoundtracks();
   if (menuEl) {
     menuEl.classList.add("hidden");
     menuEl.style.display = "none";
@@ -686,10 +824,26 @@ function killPlayer() {
 if (musicToggleBtn) {
   musicToggleBtn.addEventListener("click", () => soundtrack.toggleMute());
 }
+if (soundtracksBtn) {
+  soundtracksBtn.addEventListener("click", () => openSoundtracks());
+}
+if (closeSoundtracksBtn) {
+  closeSoundtracksBtn.addEventListener("click", () => closeSoundtracks());
+}
+if (doneSoundtracksBtn) {
+  doneSoundtracksBtn.addEventListener("click", () => closeSoundtracks());
+}
 
 window.addEventListener("keydown", (e) => {
   if (e.code === "KeyM") {
     soundtrack.toggleMute();
+    return;
+  }
+
+  if (soundtracksModal && !soundtracksModal.classList.contains("hidden")) {
+    if (e.code === "Escape") {
+      closeSoundtracks();
+    }
     return;
   }
 
@@ -867,245 +1021,4 @@ function update() {
           player.vy = 0;
           player.onGround = true;
           if (player.mode === "cube") {
-            player.angle = Math.round(player.angle / (Math.PI / 2)) * (Math.PI / 2);
-          }
-        } else if (player.vy <= 0 && prevTop >= obs.y + obs.h - 15 && currTop <= obs.y + obs.h) {
-          player.y = obs.y + obs.h;
-          player.vy = 0;
-          if (player.mode === "ball" && player.gravDir === -1) {
-            player.onGround = true;
-          }
-        } else if (currTop < obs.y + obs.h - 3 && currBottom > obs.y + 3) {
-          killPlayer();
-          return;
-        }
-      }
-    } else if (obs.type === "spike") {
-      const sx = obs.x + obs.w * 0.24;
-      const sw = obs.w * 0.52;
-      const sy = obs.flip ? obs.y : obs.y + obs.h * 0.25;
-      const sh = obs.h * 0.75;
-      if (px + pw > sx && px < sx + sw && py + ph > sy && py < sy + sh) {
-        killPlayer();
-        return;
-      }
-    }
-  }
-}
-
-function drawBackground() {
-  if (!ctx || !canvas) return;
-  const grad = ctx.createLinearGradient(0, 0, 0, GROUND_Y);
-  grad.addColorStop(0, activeLevel.bgTop);
-  grad.addColorStop(1, activeLevel.bgBottom);
-  ctx.fillStyle = grad;
-  ctx.fillRect(0, 0, canvas.width, GROUND_Y);
-
-  ctx.strokeStyle = activeLevel.gridStroke;
-  ctx.lineWidth = 1;
-  for (let x = -bgGridOffset; x < canvas.width; x += 48) {
-    ctx.beginPath();
-    ctx.moveTo(x, 0);
-    ctx.lineTo(x, GROUND_Y);
-    ctx.stroke();
-  }
-  for (let y = 0; y < GROUND_Y; y += 48) {
-    ctx.beginPath();
-    ctx.moveTo(0, y);
-    ctx.lineTo(canvas.width, y);
-    ctx.stroke();
-  }
-
-  ctx.strokeStyle = "rgba(248, 250, 252, 0.16)";
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.moveTo(0, CEILING_Y);
-  ctx.lineTo(canvas.width, CEILING_Y);
-  ctx.stroke();
-
-  ctx.fillStyle = activeLevel.groundFill;
-  ctx.fillRect(0, GROUND_Y, canvas.width, canvas.height - GROUND_Y);
-  ctx.strokeStyle = activeLevel.accent;
-  ctx.lineWidth = 3;
-  ctx.beginPath();
-  ctx.moveTo(0, GROUND_Y);
-  ctx.lineTo(canvas.width, GROUND_Y);
-  ctx.stroke();
-}
-
-function drawObstacles() {
-  if (!ctx || !canvas) return;
-  for (const obs of obstacles) {
-    if (obs.x + obs.w < -40 || obs.x > canvas.width + 40) continue;
-
-    if (obs.type === "portal") {
-      const col = MODE_COLORS[obs.mode] || "#38bdf8";
-      ctx.fillStyle = `${col}26`;
-      ctx.fillRect(obs.x, obs.y, obs.w, obs.h);
-      ctx.strokeStyle = col;
-      ctx.lineWidth = 3;
-      ctx.strokeRect(obs.x, obs.y, obs.w, obs.h);
-
-      ctx.fillStyle = col;
-      ctx.font = "bold 11px Segoe UI";
-      ctx.textAlign = "center";
-      ctx.fillText(obs.mode.toUpperCase(), obs.x + obs.w / 2, obs.y - 6);
-      ctx.textAlign = "left";
-    } else if (obs.type === "block") {
-      ctx.fillStyle = activeLevel.blockFill;
-      ctx.fillRect(obs.x, obs.y, obs.w, obs.h);
-      ctx.strokeStyle = activeLevel.accent;
-      ctx.lineWidth = 2.5;
-      ctx.strokeRect(obs.x + 1, obs.y + 1, obs.w - 2, obs.h - 2);
-    } else if (obs.type === "spike") {
-      ctx.beginPath();
-      if (obs.flip) {
-        ctx.moveTo(obs.x, obs.y);
-        ctx.lineTo(obs.x + obs.w / 2, obs.y + obs.h);
-        ctx.lineTo(obs.x + obs.w, obs.y);
-      } else {
-        ctx.moveTo(obs.x, obs.y + obs.h);
-        ctx.lineTo(obs.x + obs.w / 2, obs.y);
-        ctx.lineTo(obs.x + obs.w, obs.y + obs.h);
-      }
-      ctx.closePath();
-      ctx.fillStyle = activeLevel.spikeFill;
-      ctx.fill();
-      ctx.lineWidth = 2;
-      ctx.strokeStyle = "#ffffff";
-      ctx.stroke();
-    }
-  }
-}
-
-function drawPlayer() {
-  if (!ctx || inMenu || gameOver) return;
-  const cx = player.x + player.size / 2;
-  const cy = player.y + player.size / 2;
-  const col = MODE_COLORS[player.mode] || activeLevel.accent;
-
-  ctx.save();
-  ctx.translate(cx, cy);
-  ctx.rotate(player.angle);
-
-  if (player.mode === "ball") {
-    ctx.beginPath();
-    ctx.arc(0, 0, player.size / 2, 0, Math.PI * 2);
-    ctx.fillStyle = col;
-    ctx.fill();
-    ctx.lineWidth = 2;
-    ctx.strokeStyle = "#ffffff";
-    ctx.stroke();
-    ctx.fillStyle = "#0b0f19";
-    ctx.fillRect(-7, -3, 14, 6);
-  } else if (player.mode === "ship") {
-    ctx.fillStyle = col;
-    ctx.beginPath();
-    ctx.moveTo(-player.size / 2, 6);
-    ctx.lineTo(player.size / 2, 2);
-    ctx.lineTo(player.size / 2 - 8, 15);
-    ctx.lineTo(-player.size / 2 + 4, 15);
-    ctx.closePath();
-    ctx.fill();
-    ctx.fillStyle = "#e2e8f0";
-    ctx.fillRect(-9, -12, 18, 14);
-  } else if (player.mode === "ufo") {
-    ctx.fillStyle = "#bae6fd";
-    ctx.beginPath();
-    ctx.arc(0, -4, 12, Math.PI, 0);
-    ctx.fill();
-    ctx.fillStyle = col;
-    ctx.beginPath();
-    ctx.ellipse(0, 4, player.size / 2, 9, 0, 0, Math.PI * 2);
-    ctx.fill();
-  } else {
-    ctx.fillStyle = activeLevel.accent;
-    ctx.fillRect(-player.size / 2, -player.size / 2, player.size, player.size);
-    ctx.fillStyle = "#0b0f19";
-    ctx.fillRect(-9, -9, 18, 18);
-    ctx.fillStyle = "#ffffff";
-    ctx.fillRect(-4, -4, 8, 8);
-  }
-
-  ctx.restore();
-}
-
-function drawHUD() {
-  if (!ctx || !canvas || inMenu) return;
-
-  const pct = Math.min(100, Math.floor((distance / activeLevel.length) * 100));
-  const best = Math.max(pct, getBest(activeLevel.id));
-
-  const barW = 360;
-  const barX = (canvas.width - barW) / 2;
-  ctx.fillStyle = "rgba(10, 15, 28, 0.82)";
-  ctx.fillRect(barX, 16, barW, 12);
-  ctx.fillStyle = activeLevel.accent;
-  ctx.fillRect(barX, 16, (barW * pct) / 100, 12);
-  ctx.strokeStyle = "#475569";
-  ctx.lineWidth = 1.5;
-  ctx.strokeRect(barX, 16, barW, 12);
-
-  ctx.fillStyle = "#f8fafc";
-  ctx.font = "bold 14px Segoe UI";
-  ctx.textAlign = "center";
-  ctx.fillText(
-    `${activeLevel.id}. ${activeLevel.name} [${player.mode.toUpperCase()}] — ${pct}% • Att ${attempt} • Best ${best}%`,
-    canvas.width / 2,
-    46
-  );
-
-  ctx.fillStyle = "rgba(226, 232, 240, 0.75)";
-  ctx.font = "12px Segoe UI";
-  ctx.textAlign = "left";
-  ctx.fillText(`Esc: Levels  |  R: Retry  |  M: Music (${soundtrack.muted ? "OFF" : "ON"})`, 16, 26);
-
-  if (gameOver || won) {
-    ctx.fillStyle = "rgba(7, 10, 18, 0.76)";
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-    ctx.textAlign = "center";
-    ctx.fillStyle = won ? "#4ade80" : "#f43f5e";
-    ctx.font = "bold 40px Segoe UI";
-    ctx.fillText(won ? `${activeLevel.name.toUpperCase()} COMPLETE!` : "CRASHED!", canvas.width / 2, canvas.height / 2 - 20);
-
-    ctx.fillStyle = "#f8fafc";
-    ctx.font = "18px Segoe UI";
-    ctx.fillText(
-      `Reached ${pct}% on Attempt ${attempt} — Press SPACE or Click to retry (Esc for menu)`,
-      canvas.width / 2,
-      canvas.height / 2 + 24
-    );
-    ctx.textAlign = "left";
-  }
-}
-
-function drawParticles() {
-  if (!ctx) return;
-  for (const p of particles) {
-    ctx.globalAlpha = Math.max(0, p.life);
-    ctx.fillStyle = p.color;
-    ctx.fillRect(p.x - p.size / 2, p.y - p.size / 2, p.size, p.size);
-  }
-  ctx.globalAlpha = 1;
-}
-
-function loop() {
-  try {
-    update();
-    drawBackground();
-    drawObstacles();
-    drawPlayer();
-    drawParticles();
-    drawHUD();
-  } catch (_) {}
-  requestAnimationFrame(loop);
-}
-
-soundtrack.init();
-openMenu();
-loop();
-</script>
-</body>
-</html>
-  
+            player.angle = Math.round(player.angle / (Math.PI / 2)) * (
