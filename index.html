@@ -46,18 +46,39 @@
     .menu-header {
       display: flex;
       justify-content: space-between;
-      align-items: baseline;
+      align-items: center;
+      gap: 12px;
       border-bottom: 1px solid #1e293b;
       padding-bottom: 12px;
+      flex-wrap: wrap;
     }
     .menu-header h1 {
       margin: 0;
       font-size: 26px;
       letter-spacing: 0.5px;
     }
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
     .menu-sub {
       color: #94a3b8;
       font-size: 13px;
+    }
+    .music-btn {
+      background: #111827;
+      color: #f8fafc;
+      border: 1.5px solid #263248;
+      border-radius: 6px;
+      padding: 6px 12px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .music-btn:hover {
+      border-color: #38bdf8;
     }
     .grid {
       display: grid;
@@ -149,14 +170,17 @@
   <div id="menu">
     <div class="menu-header">
       <h1>GEO DASH</h1>
-      <span class="menu-sub">Keys 1–6 to select • Space / W / Up / Click to jump • Esc for menu</span>
+      <div class="header-right">
+        <span class="menu-sub">Keys 1–6 to select • Space / W / Up / Click to jump • M mute • Esc menu</span>
+        <button class="music-btn" id="musicToggleBtn" type="button">Music: ON</button>
+      </div>
     </div>
 
     <div class="grid" id="levelGrid"></div>
 
     <div class="menu-footer">
       <span id="menuHint">Select a level to launch. Best progress saves locally per level.</span>
-      <button class="play-btn" id="startSelectedBtn">Play Selected</button>
+      <button class="play-btn" id="startSelectedBtn" type="button">Play Selected</button>
     </div>
   </div>
 </div>
@@ -167,6 +191,7 @@ const ctx = canvas.getContext("2d");
 const menuEl = document.getElementById("menu");
 const gridEl = document.getElementById("levelGrid");
 const startBtn = document.getElementById("startSelectedBtn");
+const musicToggleBtn = document.getElementById("musicToggleBtn");
 
 const GROUND_Y = 392;
 
@@ -190,6 +215,7 @@ const LEVELS = [
     id: 1,
     name: "Lightning",
     difficulty: "Easy",
+    audioSrc: "./audio/lightning.mp3",
     accent: "#4ade80",
     bgTop: "#071f1a",
     bgBottom: "#134e4a",
@@ -216,6 +242,7 @@ const LEVELS = [
     id: 2,
     name: "Dropdown",
     difficulty: "Normal",
+    audioSrc: "./audio/dropdown.mp3",
     accent: "#38bdf8",
     bgTop: "#09172a",
     bgBottom: "#1e3a8a",
@@ -230,7 +257,6 @@ const LEVELS = [
     build() {
       const o = [];
       o.push(spike(900), spike(1320), spike(1356));
-      // Drop from elevated platform right before spikes
       o.push(block(1720, GROUND_Y - 92, 150), spike(1940), spike(2280));
       o.push(block(2680, GROUND_Y - 48, 95), block(2775, GROUND_Y - 96, 95), spike(2805, GROUND_Y - 96));
       o.push(block(3180, GROUND_Y - 96, 140), spike(3400), spike(3436));
@@ -243,6 +269,7 @@ const LEVELS = [
     id: 3,
     name: "Outer Space",
     difficulty: "Hard",
+    audioSrc: "./audio/outer-space.mp3",
     accent: "#a78bfa",
     bgTop: "#090618",
     bgBottom: "#2e1065",
@@ -270,6 +297,7 @@ const LEVELS = [
     id: 4,
     name: "Ultimate Destruction",
     difficulty: "Harder",
+    audioSrc: "./audio/ultimate-destruction.mp3",
     accent: "#fb923c",
     bgTop: "#1c0a06",
     bgBottom: "#7c2d12",
@@ -298,6 +326,7 @@ const LEVELS = [
     id: 5,
     name: "Dash",
     difficulty: "Insane",
+    audioSrc: "./audio/dash.mp3",
     accent: "#f43f5e",
     bgTop: "#1b0714",
     bgBottom: "#831843",
@@ -327,6 +356,7 @@ const LEVELS = [
     id: 6,
     name: "Deadlocked",
     difficulty: "Demon",
+    audioSrc: "./audio/deadlocked.mp3",
     accent: "#ef4444",
     bgTop: "#090408",
     bgBottom: "#450a0a",
@@ -354,6 +384,70 @@ const LEVELS = [
     }
   }
 ];
+
+// File-backed Soundtrack Manager
+const soundtrack = {
+  player: new Audio(),
+  muted: localStorage.getItem("geoDashMusicMuted") === "true",
+  currentSrc: "",
+  missingTracks: new Set(),
+
+  init() {
+    this.player.loop = true;
+    this.player.preload = "auto";
+    this.player.addEventListener("error", () => {
+      if (this.currentSrc) {
+        this.missingTracks.add(this.currentSrc);
+      }
+    });
+    this.updateButton();
+  },
+
+  updateButton() {
+    musicToggleBtn.textContent = this.muted ? "Music: OFF" : "Music: ON";
+  },
+
+  toggleMute() {
+    this.muted = !this.muted;
+    localStorage.setItem("geoDashMusicMuted", String(this.muted));
+    this.updateButton();
+    if (this.muted) {
+      this.pause();
+    } else if (!inMenu && !gameOver && !won && this.currentSrc) {
+      this.play(this.currentSrc, false);
+    }
+  },
+
+  play(src, restart = true) {
+    if (!src || this.missingTracks.has(src)) return;
+    if (this.currentSrc !== src) {
+      this.currentSrc = src;
+      this.player.src = src;
+      this.player.load();
+    }
+    if (restart) {
+      try {
+        this.player.currentTime = 0;
+      } catch (_) {}
+    }
+    if (this.muted) return;
+    const promise = this.player.play();
+    if (promise && typeof promise.catch === "function") {
+      promise.catch(() => {});
+    }
+  },
+
+  pause() {
+    this.player.pause();
+  },
+
+  stop() {
+    this.player.pause();
+    try {
+      this.player.currentTime = 0;
+    } catch (_) {}
+  }
+};
 
 function getBestKey(id) {
   return `geoDashBest_v1_lvl_${id}`;
@@ -420,6 +514,7 @@ function renderMenu() {
 function openMenu() {
   inMenu = true;
   jumpHeld = false;
+  soundtrack.stop();
   renderMenu();
   menuEl.classList.remove("hidden");
 }
@@ -430,6 +525,7 @@ function launchLevel(idx) {
   inMenu = false;
   menuEl.classList.add("hidden");
   resetAttempt(true);
+  soundtrack.play(activeLevel.audioSrc, true);
 }
 
 function spawnBurst(x, y, color, count = 24) {
@@ -458,6 +554,9 @@ function resetAttempt(firstAttempt = false) {
   player.vy = 0;
   player.onGround = true;
   player.angle = 0;
+  if (!inMenu) {
+    soundtrack.play(activeLevel.audioSrc, true);
+  }
 }
 
 function triggerJump() {
@@ -476,13 +575,21 @@ function triggerJump() {
 function killPlayer() {
   if (gameOver || won) return;
   gameOver = true;
+  soundtrack.pause();
   const pct = Math.min(100, Math.floor((distance / activeLevel.length) * 100));
   setBest(activeLevel.id, pct);
   spawnBurst(player.x + player.size / 2, player.y + player.size / 2, "#f43f5e", 34);
 }
 
+musicToggleBtn.addEventListener("click", () => soundtrack.toggleMute());
+
 window.addEventListener("keydown", (e) => {
-  if (e.code === "Escape" || e.code === "KeyM") {
+  if (e.code === "KeyM") {
+    soundtrack.toggleMute();
+    return;
+  }
+
+  if (e.code === "Escape") {
     if (!inMenu) openMenu();
     return;
   }
@@ -550,6 +657,7 @@ function update() {
   distance += activeLevel.scrollSpeed;
   if (distance >= activeLevel.length) {
     won = true;
+    soundtrack.pause();
     setBest(activeLevel.id, 100);
     spawnBurst(player.x + player.size / 2, player.y + player.size / 2, "#4ade80", 42);
     return;
@@ -719,7 +827,7 @@ function drawHUD() {
   ctx.fillStyle = "rgba(226, 232, 240, 0.75)";
   ctx.font = "12px Segoe UI";
   ctx.textAlign = "left";
-  ctx.fillText("Esc: Levels  |  R: Retry", 16, 26);
+  ctx.fillText(`Esc: Levels  |  R: Retry  |  M: Music (${soundtrack.muted ? "OFF" : "ON"})`, 16, 26);
 
   if (gameOver || won) {
     ctx.fillStyle = "rgba(7, 10, 18, 0.76)";
@@ -760,6 +868,7 @@ function loop() {
   requestAnimationFrame(loop);
 }
 
+soundtrack.init();
 renderMenu();
 loop();
 </script>
