@@ -35,46 +35,97 @@
     #menu {
       position: absolute;
       inset: 0;
-      background: rgba(7, 10, 18, 0.92);
+      background: rgba(7, 10, 18, 0.94);
       border-radius: 10px;
-      padding: 24px 28px;
+      padding: 20px 26px;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
+      gap: 10px;
     }
     #menu.hidden { display: none; }
     .menu-header {
       display: flex;
       justify-content: space-between;
-      align-items: baseline;
+      align-items: center;
       border-bottom: 1px solid #1e293b;
-      padding-bottom: 12px;
+      padding-bottom: 10px;
+      gap: 12px;
+      flex-wrap: wrap;
     }
     .menu-header h1 {
       margin: 0;
-      font-size: 26px;
+      font-size: 24px;
       letter-spacing: 0.5px;
     }
+    .header-controls {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .picker-box {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: #111827;
+      border: 1px solid #263248;
+      border-radius: 7px;
+      padding: 4px 8px;
+      font-size: 12px;
+      color: #cbd5e1;
+    }
+    .swatch {
+      width: 18px;
+      height: 18px;
+      border-radius: 4px;
+      border: 1.5px solid rgba(255, 255, 255, 0.25);
+      cursor: pointer;
+      padding: 0;
+    }
+    .swatch.active {
+      outline: 2px solid #ffffff;
+      outline-offset: 1px;
+    }
+    input[type="color"] {
+      width: 22px;
+      height: 22px;
+      border: none;
+      background: transparent;
+      cursor: pointer;
+      padding: 0;
+    }
+    .icon-btn {
+      background: #111827;
+      color: #f8fafc;
+      border: 1px solid #263248;
+      border-radius: 7px;
+      padding: 5px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .icon-btn:hover { border-color: #38bdf8; }
     .menu-sub {
       color: #94a3b8;
-      font-size: 13px;
+      font-size: 12px;
     }
     .grid {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
-      gap: 14px;
-      margin: 16px 0;
+      gap: 12px;
+      margin: 6px 0;
     }
     .lvl-card {
       background: #111827;
       border: 1.5px solid #263248;
       border-radius: 8px;
-      padding: 14px;
+      padding: 12px 14px;
       cursor: pointer;
       transition: transform 0.12s ease, border-color 0.12s ease, background 0.12s ease;
       display: flex;
       flex-direction: column;
-      gap: 6px;
+      gap: 5px;
     }
     .lvl-card:hover, .lvl-card.selected {
       transform: translateY(-2px);
@@ -97,7 +148,7 @@
       background: var(--accent, #38bdf8);
     }
     .lvl-title {
-      font-size: 18px;
+      font-size: 17px;
       font-weight: 700;
       color: #f8fafc;
     }
@@ -107,7 +158,7 @@
       background: #0b101b;
       border-radius: 999px;
       overflow: hidden;
-      margin-top: 4px;
+      margin-top: 3px;
     }
     .bar-fill {
       height: 100%;
@@ -124,17 +175,18 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      font-size: 13px;
+      font-size: 12px;
       color: #94a3b8;
       border-top: 1px solid #1e293b;
-      padding-top: 12px;
+      padding-top: 10px;
+      gap: 12px;
     }
     button.play-btn {
       background: #38bdf8;
       color: #070a12;
       border: none;
       border-radius: 6px;
-      padding: 9px 20px;
+      padding: 8px 18px;
       font-weight: 700;
       font-size: 14px;
       cursor: pointer;
@@ -149,13 +201,20 @@
   <div id="menu">
     <div class="menu-header">
       <h1>GEO DASH</h1>
-      <span class="menu-sub">Keys 1–6 to select • Space / W / Up / Click to jump • Esc for menu</span>
+      <div class="header-controls">
+        <div class="picker-box" title="Choose your cube color">
+          <span>Cube:</span>
+          <div id="swatches" style="display:flex;gap:4px;"></div>
+          <input type="color" id="customColorInput" aria-label="Custom cube color" />
+        </div>
+        <button class="icon-btn" id="soundToggleBtn" title="Toggle Web Audio (V)">Sound: ON</button>
+      </div>
     </div>
 
     <div class="grid" id="levelGrid"></div>
 
     <div class="menu-footer">
-      <span id="menuHint">Select a level to launch. Best progress saves locally per level.</span>
+      <span id="menuHint">Keys 1–6 select level • Space/W/Up/Click jumps • R retries • V mutes • Esc opens menu</span>
       <button class="play-btn" id="startSelectedBtn">Play Selected</button>
     </div>
   </div>
@@ -167,10 +226,163 @@ const ctx = canvas.getContext("2d");
 const menuEl = document.getElementById("menu");
 const gridEl = document.getElementById("levelGrid");
 const startBtn = document.getElementById("startSelectedBtn");
+const swatchesEl = document.getElementById("swatches");
+const customColorInput = document.getElementById("customColorInput");
+const soundToggleBtn = document.getElementById("soundToggleBtn");
 
 const GROUND_Y = 392;
 
-// Obstacle helpers
+// --- Web Audio Synthesizer ---
+const sfx = {
+  ctx: null,
+  muted: localStorage.getItem("geoDashMuted") === "true",
+  ensureContext() {
+    if (this.muted) return null;
+    if (!this.ctx) {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (AudioCtx) this.ctx = new AudioCtx();
+    }
+    if (this.ctx && this.ctx.state === "suspended") {
+      this.ctx.resume().catch(() => {});
+    }
+    return this.ctx;
+  },
+  setMuted(val) {
+    this.muted = Boolean(val);
+    localStorage.setItem("geoDashMuted", String(this.muted));
+    soundToggleBtn.textContent = this.muted ? "Sound: OFF" : "Sound: ON";
+  },
+  toggleMute() {
+    this.setMuted(!this.muted);
+    if (!this.muted) {
+      this.ensureContext();
+      this.playJump();
+    }
+  },
+  playJump() {
+    const audioCtx = this.ensureContext();
+    if (!audioCtx) return;
+    const now = audioCtx.currentTime;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = "triangle";
+    osc.frequency.setValueAtTime(240, now);
+    osc.frequency.exponentialRampToValueAtTime(620, now + 0.11);
+    gain.gain.setValueAtTime(0.14, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start(now);
+    osc.stop(now + 0.125);
+  },
+  playLand() {
+    const audioCtx = this.ensureContext();
+    if (!audioCtx) return;
+    const now = audioCtx.currentTime;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(140, now);
+    osc.frequency.exponentialRampToValueAtTime(52, now + 0.06);
+    gain.gain.setValueAtTime(0.1, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.065);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start(now);
+    osc.stop(now + 0.07);
+  },
+  playCrash() {
+    const audioCtx = this.ensureContext();
+    if (!audioCtx) return;
+    const now = audioCtx.currentTime;
+
+    // White noise burst
+    const bufferSize = Math.floor(audioCtx.sampleRate * 0.24);
+    const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < bufferSize; i++) {
+      data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / bufferSize, 1.5);
+    }
+    const noise = audioCtx.createBufferSource();
+    noise.buffer = buffer;
+
+    const filter = audioCtx.createBiquadFilter();
+    filter.type = "lowpass";
+    filter.frequency.setValueAtTime(1200, now);
+    filter.frequency.exponentialRampToValueAtTime(160, now + 0.23);
+
+    const noiseGain = audioCtx.createGain();
+    noiseGain.gain.setValueAtTime(0.24, now);
+    noiseGain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+
+    noise.connect(filter);
+    filter.connect(noiseGain);
+    noiseGain.connect(audioCtx.destination);
+    noise.start(now);
+    noise.stop(now + 0.24);
+
+    // Sawtooth drop
+    const osc = audioCtx.createOscillator();
+    const oscGain = audioCtx.createGain();
+    osc.type = "sawtooth";
+    osc.frequency.setValueAtTime(190, now);
+    osc.frequency.exponentialRampToValueAtTime(48, now + 0.22);
+    oscGain.gain.setValueAtTime(0.14, now);
+    oscGain.gain.exponentialRampToValueAtTime(0.001, now + 0.23);
+    osc.connect(oscGain);
+    oscGain.connect(audioCtx.destination);
+    osc.start(now);
+    osc.stop(now + 0.23);
+  },
+  playWin() {
+    const audioCtx = this.ensureContext();
+    if (!audioCtx) return;
+    const notes = [523.25, 659.25, 783.99, 1046.5];
+    notes.forEach((freq, idx) => {
+      const start = audioCtx.currentTime + idx * 0.08;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(freq, start);
+      gain.gain.setValueAtTime(0.14, start);
+      gain.gain.exponentialRampToValueAtTime(0.001, start + 0.22);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(start);
+      osc.stop(start + 0.23);
+    });
+  }
+};
+
+// --- Cube Color Picker ---
+const PRESET_COLORS = ["#38bdf8", "#4ade80", "#facc15", "#fb923c", "#f43f5e", "#c084fc", "#f8fafc"];
+let cubeColor = localStorage.getItem("geoDashCubeColor") || "#38bdf8";
+
+function renderColorPicker() {
+  customColorInput.value = cubeColor;
+  swatchesEl.innerHTML = "";
+  PRESET_COLORS.forEach((hex) => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "swatch" + (hex.toLowerCase() === cubeColor.toLowerCase() ? " active" : "");
+    btn.style.background = hex;
+    btn.title = hex;
+    btn.addEventListener("click", () => setCubeColor(hex));
+    swatchesEl.appendChild(btn);
+  });
+}
+
+function setCubeColor(hex) {
+  if (!/^#[0-9a-fA-F]{6}$/.test(hex)) return;
+  cubeColor = hex;
+  localStorage.setItem("geoDashCubeColor", cubeColor);
+  renderColorPicker();
+}
+
+customColorInput.addEventListener("input", (e) => setCubeColor(e.target.value));
+soundToggleBtn.addEventListener("click", () => sfx.toggleMute());
+
+// --- Obstacle & Level Data ---
 function spike(x, surfaceY = GROUND_Y, w = 34, h = 36) {
   return { type: "spike", x, y: surfaceY - h, w, h };
 }
@@ -178,13 +390,6 @@ function block(x, topY, w = 52, h = GROUND_Y - topY) {
   return { type: "block", x, y: topY, w, h };
 }
 
-// 6 Tuned Levels:
-// 1. Lightning (Easy)
-// 2. Dropdown (Normal)
-// 3. Outer Space (Hard)
-// 4. Ultimate Destruction (Harder)
-// 5. Dash (Insane)
-// 6. Deadlocked (Demon)
 const LEVELS = [
   {
     id: 1,
@@ -230,7 +435,6 @@ const LEVELS = [
     build() {
       const o = [];
       o.push(spike(900), spike(1320), spike(1356));
-      // Drop from elevated platform right before spikes
       o.push(block(1720, GROUND_Y - 92, 150), spike(1940), spike(2280));
       o.push(block(2680, GROUND_Y - 48, 95), block(2775, GROUND_Y - 96, 95), spike(2805, GROUND_Y - 96));
       o.push(block(3180, GROUND_Y - 96, 140), spike(3400), spike(3436));
@@ -420,11 +624,13 @@ function renderMenu() {
 function openMenu() {
   inMenu = true;
   jumpHeld = false;
+  renderColorPicker();
   renderMenu();
   menuEl.classList.remove("hidden");
 }
 
 function launchLevel(idx) {
+  sfx.ensureContext();
   selectedIndex = idx;
   activeLevel = LEVELS[idx];
   inMenu = false;
@@ -469,19 +675,26 @@ function triggerJump() {
   if (player.onGround) {
     player.vy = activeLevel.jumpForce;
     player.onGround = false;
-    spawnBurst(player.x + player.size / 2, GROUND_Y, activeLevel.accent, 7);
+    sfx.playJump();
+    spawnBurst(player.x + player.size / 2, GROUND_Y, cubeColor, 7);
   }
 }
 
 function killPlayer() {
   if (gameOver || won) return;
   gameOver = true;
+  sfx.playCrash();
   const pct = Math.min(100, Math.floor((distance / activeLevel.length) * 100));
   setBest(activeLevel.id, pct);
   spawnBurst(player.x + player.size / 2, player.y + player.size / 2, "#f43f5e", 34);
 }
 
 window.addEventListener("keydown", (e) => {
+  if (e.code === "KeyV") {
+    sfx.toggleMute();
+    return;
+  }
+
   if (e.code === "Escape" || e.code === "KeyM") {
     if (!inMenu) openMenu();
     return;
@@ -523,6 +736,7 @@ window.addEventListener("keyup", (e) => {
 
 canvas.addEventListener("pointerdown", () => {
   if (inMenu) return;
+  sfx.ensureContext();
   jumpHeld = true;
   triggerJump();
 });
@@ -550,6 +764,7 @@ function update() {
   distance += activeLevel.scrollSpeed;
   if (distance >= activeLevel.length) {
     won = true;
+    sfx.playWin();
     setBest(activeLevel.id, 100);
     spawnBurst(player.x + player.size / 2, player.y + player.size / 2, "#4ade80", 42);
     return;
@@ -563,6 +778,7 @@ function update() {
     triggerJump();
   }
 
+  const wasAirborne = !player.onGround;
   const prevBottom = player.y + player.size;
   player.vy += activeLevel.gravity;
   player.y += player.vy;
@@ -577,6 +793,7 @@ function update() {
     player.vy = 0;
     player.onGround = true;
     player.angle = Math.round(player.angle / (Math.PI / 2)) * (Math.PI / 2);
+    if (wasAirborne && !jumpHeld) sfx.playLand();
   }
 
   const px = player.x;
@@ -596,6 +813,7 @@ function update() {
           player.vy = 0;
           player.onGround = true;
           player.angle = Math.round(player.angle / (Math.PI / 2)) * (Math.PI / 2);
+          if (wasAirborne && !jumpHeld) sfx.playLand();
         } else if (py < obs.y + obs.h && currBottom > obs.y + 4) {
           killPlayer();
           return;
@@ -680,7 +898,7 @@ function drawPlayer() {
   ctx.translate(cx, cy);
   ctx.rotate(player.angle);
 
-  ctx.fillStyle = activeLevel.accent;
+  ctx.fillStyle = cubeColor;
   ctx.fillRect(-player.size / 2, -player.size / 2, player.size, player.size);
 
   ctx.fillStyle = "#0b0f19";
@@ -719,7 +937,7 @@ function drawHUD() {
   ctx.fillStyle = "rgba(226, 232, 240, 0.75)";
   ctx.font = "12px Segoe UI";
   ctx.textAlign = "left";
-  ctx.fillText("Esc: Levels  |  R: Retry", 16, 26);
+  ctx.fillText(`Esc: Levels  |  R: Retry  |  V: Sound (${sfx.muted ? "OFF" : "ON"})`, 16, 26);
 
   if (gameOver || won) {
     ctx.fillStyle = "rgba(7, 10, 18, 0.76)";
@@ -760,6 +978,8 @@ function loop() {
   requestAnimationFrame(loop);
 }
 
+sfx.setMuted(sfx.muted);
+renderColorPicker();
 renderMenu();
 loop();
 </script>
